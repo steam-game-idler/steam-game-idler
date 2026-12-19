@@ -3,13 +3,17 @@ import type { KeyboardEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RiSearchLine } from 'react-icons/ri'
-import { TbX } from 'react-icons/tb'
-import { cn, InputGroup, Modal, Typography } from '@heroui/react'
+import { TbPlayerPlayFilled, TbPlayerStopFilled, TbTrophyFilled, TbX } from 'react-icons/tb'
+import { Button, cn, InputGroup, Modal, Typography } from '@heroui/react'
 import { useGamesList } from '@/features/games-list/hooks/useGamesList'
+import { useIdling } from '@/features/idling/hooks/useIdling'
 import { GameThumbnail } from '@/shared/components/GameThumbnail'
 import { ModalDragRegion } from '@/shared/components/ModalDragRegion'
 import { searchGames } from '@/shared/search/fuzzySearch'
+import { useAchievementManagerStore } from '@/shared/stores/achievementManagerStore'
+import { useAchievementOrderStore } from '@/shared/stores/achievementOrderStore'
 import { useSearchStore } from '@/shared/stores/searchStore'
+import { gameCardContextAttrs } from '@/shared/utils/gameCardContext'
 
 const MAX_LIVE_RESULTS = 8
 
@@ -29,6 +33,10 @@ export const GlobalSearchModal = () => {
   const addRecentSearch = useSearchStore(state => state.addRecentSearch)
   const removeRecentSearch = useSearchStore(state => state.removeRecentSearch)
   const { games } = useGamesList()
+  const { appIds: idlingAppIds, pendingAppIds: idlePendingAppIds, toggleIdle } = useIdling(games)
+  const openAchievementManager = useAchievementManagerStore(state => state.open)
+  const achievementManagerGame = useAchievementManagerStore(state => state.openGame)
+  const achievementOrderGame = useAchievementOrderStore(state => state.openGame)
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
 
   const trimmedQuery = query.trim()
@@ -78,6 +86,15 @@ export const GlobalSearchModal = () => {
   useEffect(() => {
     itemRefs.current[highlightedIndex]?.scrollIntoView({ block: 'nearest' })
   }, [highlightedIndex])
+
+  // Each result carries the same idle/achievements buttons as a game card, and the same right-click
+  // menu (via gameCardContextAttrs). The achievement manager and the custom order editor (from that
+  // menu) open as overlays behind this modal, so close the search when either one opens rather than
+  // leaving it covering them. Only reacts to an overlay opening, so a search opened over an
+  // already-open overlay stays open.
+  useEffect(() => {
+    if (achievementManagerGame || achievementOrderGame) close()
+  }, [achievementManagerGame, achievementOrderGame, close])
 
   const commit = (value: string) => {
     if (!activeScope) return
@@ -149,31 +166,65 @@ export const GlobalSearchModal = () => {
               {trimmedQuery ? (
                 results.length > 0 ? (
                   <div className='flex flex-col gap-0.5 p-2'>
-                    {results.map((game, index) => (
-                      <button
-                        key={game.appId}
-                        ref={el => {
-                          itemRefs.current[index] = el
-                        }}
-                        className={cn(
-                          'flex items-center gap-3 rounded-lg p-2 text-left hover:bg-surface-hover cursor-pointer',
-                          index === highlightedIndex && 'bg-surface-hover',
-                        )}
-                        type='button'
-                        onClick={() => commit(game.name ?? String(game.appId))}
-                        onMouseEnter={() => setHighlightedIndex(index)}
-                      >
-                        <div className='h-10 w-20 shrink-0'>
-                          <GameThumbnail
-                            appId={game.appId}
-                            name={game.name ?? String(game.appId)}
-                          />
+                    {results.map((game, index) => {
+                      const displayName =
+                        game.name ?? t('dashboard.games.unknownName', { appId: game.appId })
+                      const isIdling = idlingAppIds.includes(game.appId)
+                      return (
+                        <div
+                          key={game.appId}
+                          className={cn(
+                            'flex items-center gap-1 rounded-lg pr-2 hover:bg-surface-hover',
+                            index === highlightedIndex && 'bg-surface-hover',
+                          )}
+                          onMouseEnter={() => setHighlightedIndex(index)}
+                          {...gameCardContextAttrs(game.appId, displayName)}
+                        >
+                          <button
+                            ref={el => {
+                              itemRefs.current[index] = el
+                            }}
+                            className='flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-2 text-left'
+                            type='button'
+                            onClick={() => commit(game.name ?? String(game.appId))}
+                          >
+                            <div className='h-10 w-20 shrink-0'>
+                              <GameThumbnail appId={game.appId} name={displayName} />
+                            </div>
+                            <Typography className='truncate' type='body-sm'>
+                              {displayName}
+                            </Typography>
+                          </button>
+                          <Button
+                            isIconOnly
+                            aria-label={t(
+                              isIdling
+                                ? 'common.gameCardMenu.stopIdling'
+                                : 'common.gameCardMenu.startIdling',
+                            )}
+                            isPending={idlePendingAppIds.has(game.appId)}
+                            size='sm'
+                            variant='ghost'
+                            onPress={() => toggleIdle(game.appId)}
+                          >
+                            {isIdling ? (
+                              <TbPlayerStopFilled fontSize={16} />
+                            ) : (
+                              <TbPlayerPlayFilled fontSize={16} />
+                            )}
+                          </Button>
+                          <Button
+                            isIconOnly
+                            aria-label={t('common.gameCardMenu.manageAchievements')}
+                            size='sm'
+                            variant='ghost'
+                            onPress={() => openAchievementManager(game.appId, displayName)}
+                          >
+                            <TbTrophyFilled fontSize={16} />
+                          </Button>
                         </div>
-                        <Typography className='truncate' type='body-sm'>
-                          {game.name ?? t('dashboard.games.unknownName', { appId: game.appId })}
-                        </Typography>
-                      </button>
-                    ))}
+                      )
+                    })}
                   </div>
                 ) : (
                   <div className='flex flex-col items-center gap-2 p-8 text-center'>
