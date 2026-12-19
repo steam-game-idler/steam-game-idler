@@ -48,7 +48,7 @@
     "@tauri-apps/plugin-dialog": "~2.8.4",
     "@tauri-apps/plugin-notification": "~2.6.0",
     "@tauri-apps/plugin-opener": "~2.7.1",
-    "@tauri-apps/plugin-process": "~2.3.1",
+    "@tauri-apps/plugin-process": "~2.4.0",
     "@tauri-apps/plugin-updater": "~2.14.1",
     "fuse.js": "^7.5.0",
     "i18next": "^26.7.1",
@@ -61,17 +61,17 @@
     "react-dom": "19.2.7",
     "react-i18next": "^17.1.13",
     "react-icons": "^5.7.0",
-    "react-window": "^2.3.4",
-    "zustand": "^5.0.16"
+    "react-window": "^2.5.6",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^9.39.5",
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
     "@next/eslint-plugin-next": "^16.4.6",
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tauri-apps/cli": "^2.12.2",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
@@ -85,7 +85,7 @@
     "lint-staged": "^17.6.0",
     "postcss": "^8.5.32",
     "prettier": "^3.9.6",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   }
 }
