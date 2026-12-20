@@ -312,10 +312,14 @@ jobs:
   # build_linux_bundle uses below - a self-contained .NET publish for linux-x64 bundles its
   # own portable runtime, unlike the native Rust/GTK build, which needs the oldest-supported base
   # to avoid raising the binary's minimum glibc requirement.
+  # arm64 is cross-published from the same x64 runner, since nothing here is compiled natively.
   build_dotnet_libs_linux:
     runs-on: ubuntu-latest
     needs: [fetch_previous_version, validate_version]
     timeout-minutes: 15
+    strategy:
+      matrix:
+        arch: [x64, arm64]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -339,9 +343,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: src-tauri/libs/
-          key: ${{ runner.os }}-dotnet-linux-${{ hashFiles('libs/**/*.cs', 'libs/**/*.csproj', '.github/workflows/release.yml') }}
+          key: ${{ runner.os }}-dotnet-linux-${{ matrix.arch }}-${{ hashFiles('libs/**/*.cs', 'libs/**/*.csproj', '.github/workflows/release.yml') }}
           restore-keys: |
-            ${{ runner.os }}-dotnet-linux-
+            ${{ runner.os }}-dotnet-linux-${{ matrix.arch }}-
 
       - name: Build SteamUtility (daemon-only)
         if: steps.cache-dotnet.outputs.cache-hit != 'true' || github.event.inputs.force_dotnet_build == 'true'
@@ -355,12 +359,12 @@ jobs:
         # target already handles multi-file cleanup for either RID).
         run: |
           set -euo pipefail
-          dotnet publish ./libs/SteamUtility/SteamUtility.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=true -p:DebugType=none -o ./src-tauri/libs/
+          dotnet publish ./libs/SteamUtility/SteamUtility.csproj -c Release -r linux-${{ matrix.arch }} --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=true -p:DebugType=none -o ./src-tauri/libs/
 
       - name: Upload built .NET libraries
         uses: actions/upload-artifact@v4
         with:
-          name: dotnet-libs-linux
+          name: dotnet-libs-linux-${{ matrix.arch }}
           path: src-tauri/libs/
           retention-days: 1
 
@@ -371,7 +375,7 @@ jobs:
           else
             SOURCE="fresh build"
           fi
-          echo "## .NET build (Linux)" >> "$GITHUB_STEP_SUMMARY"
+          echo "## .NET build (Linux ${{ matrix.arch }})" >> "$GITHUB_STEP_SUMMARY"
           echo "SteamUtility: $SOURCE" >> "$GITHUB_STEP_SUMMARY"
 
   # Builds the Windows NSIS installer + portable zip. Deliberately independent of
@@ -626,10 +630,22 @@ jobs:
   # user's system has raises the compiled binary's minimum required version and it refuses to launch
   # on anything older). A real VM/native runner also sidesteps the FUSE-in-a-container problems the
   # AppImage tooling (linuxdeploy) is known to hit under Docker.
+  #
+  # arm64 only ships .deb/.rpm. Neither self-updates (see platform::can_auto_update), so arm64 needs
+  # no latest.json entry.
   build_linux_bundle:
     needs: [build_dotnet_libs_linux, prepare]
     timeout-minutes: 30
-    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-22.04
+            bundles: appimage,deb,rpm
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+            bundles: deb,rpm
+    runs-on: ${{ matrix.runner }}
     permissions:
       actions: write # delete this job's own dotnet-libs-linux artifact in the cleanup step
     steps:
@@ -810,7 +826,7 @@ jobs:
       - name: Download built .NET libraries
         uses: actions/download-artifact@v4
         with:
-          name: dotnet-libs-linux
+          name: dotnet-libs-linux-${{ matrix.arch }}
           path: src-tauri/libs/
 
       - name: Make SteamUtility executable
@@ -819,13 +835,11 @@ jobs:
         run: chmod +x src-tauri/libs/SteamUtility
 
       - name: Build and package Tauri app
-        # tauri.conf.json's bundle.targets: "all" produces AppImage + deb + rpm automatically once
-        # running on a Linux host - no separate per-format build invocation needed.
         run: |
           set -euo pipefail
           export NEXT_TELEMETRY_DISABLED=1
           export TAURI_CI=1
-          pnpm tauri build
+          pnpm tauri build --bundles ${{ matrix.bundles }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -833,7 +847,7 @@ jobs:
 
       - name: Record build artifacts summary
         run: |
-          echo "## Tauri bundle output (Linux)" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Tauri bundle output (Linux ${{ matrix.arch }})" >> "$GITHUB_STEP_SUMMARY"
           for dir in appimage deb rpm; do
             bundleDir="./src-tauri/target/release/bundle/$dir"
             if [ -d "$bundleDir" ]; then
@@ -851,6 +865,7 @@ jobs:
         # filename with dots in its generated download URL - replicated here to match. Only this
         # job's own linux-x86_64 entry is written here - `publish` merges this with the Windows
         # job's entry into the single latest.json that actually gets committed.
+        if: matrix.arch == 'x64'
         run: |
           set -euo pipefail
           python3 -c "
@@ -885,17 +900,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ./dist-linux
-          cp ./src-tauri/target/release/bundle/appimage/*.AppImage ./dist-linux/
-          cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz ./dist-linux/
-          cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz.sig ./dist-linux/
           cp ./src-tauri/target/release/bundle/deb/*.deb ./dist-linux/
           cp ./src-tauri/target/release/bundle/rpm/*.rpm ./dist-linux/
-          cp ./latest.json ./dist-linux/
+          if [ "${{ matrix.arch }}" = "x64" ]; then
+            cp ./src-tauri/target/release/bundle/appimage/*.AppImage ./dist-linux/
+            cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz ./dist-linux/
+            cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz.sig ./dist-linux/
+            cp ./latest.json ./dist-linux/
+          fi
 
       - name: Upload linux-bundle
         uses: actions/upload-artifact@v4
         with:
-          name: linux-bundle
+          name: linux-bundle-${{ matrix.arch }}
           retention-days: 1
           path: ./dist-linux/*
 
@@ -903,7 +920,7 @@ jobs:
         if: always()
         uses: geekyeggo/delete-artifact@v5
         with:
-          name: dotnet-libs-linux
+          name: dotnet-libs-linux-${{ matrix.arch }}
 
   # Builds the macOS (Apple Silicon only) .dmg + updater .app.tar.gz. Agent-mode only, like Linux.
   # Independent of the other platform jobs, same as build_linux_bundle. SteamUtility is published in
@@ -1154,7 +1171,8 @@ jobs:
       - name: Download linux bundle
         uses: actions/download-artifact@v4
         with:
-          name: linux-bundle
+          pattern: linux-bundle-{x64,arm64}
+          merge-multiple: true
           path: ./dist-linux
 
       - name: Download macos bundle
@@ -1499,7 +1517,9 @@ jobs:
         if: always()
         uses: geekyeggo/delete-artifact@v5
         with:
-          name: linux-bundle
+          name: |
+            linux-bundle-x64
+            linux-bundle-arm64
 
       - name: Cleanup macos-bundle artifact
         if: always()

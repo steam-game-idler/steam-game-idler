@@ -73,7 +73,7 @@ function compareGroupsDesc(a: string, b: string) {
 
 function toReleaseRow(release: GithubRelease) {
   const portable = release.assets?.find(asset => asset.name.endsWith('_x64-portable.zip'))
-  const deb = release.assets?.find(asset => asset.name.endsWith('.deb'))
+  const deb = release.assets?.find(asset => asset.name.endsWith('_amd64.deb'))
   const dmg = release.assets?.find(asset => asset.name.endsWith('.dmg'))
   return {
     version: release.tag_name,

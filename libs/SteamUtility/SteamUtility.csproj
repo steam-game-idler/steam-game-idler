@@ -9,9 +9,9 @@
          RuntimeIdentifier as an MSBuild global property and wins over this project-file default -
          that's what every `'$(RuntimeIdentifier)' != 'win-x64'` Condition below keys off of. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <!-- x64 for win-x64/linux-x64; the macOS publish (osx-arm64) must not pin x64 or the SDK rejects
-         the RID/PlatformTarget mismatch (NETSDK1032). -->
-    <PlatformTarget Condition="'$(RuntimeIdentifier)' != 'osx-arm64'">x64</PlatformTarget>
+    <!-- x64 for win-x64/linux-x64; the arm64 publishes (osx-arm64, linux-arm64) must not pin x64 or
+         the SDK rejects the RID/PlatformTarget mismatch (NETSDK1032). -->
+    <PlatformTarget Condition="!$(RuntimeIdentifier.EndsWith('-arm64'))">x64</PlatformTarget>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <!-- Interop/NativeStrings.cs uses raw pointer arithmetic for UTF-8 marshaling. -->

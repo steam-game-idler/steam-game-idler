@@ -67,12 +67,17 @@ export default function StoreLoader() {
           // - these all stay unset (empty string) on any older release, which every Linux-aware
           // consumer (DownloadHero, FinalCta, DocsCTA) already treats as "not available yet"
           // and falls back to Windows for, so this needs no feature-flagging of its own.
-          const deb = data.assets?.find((asset: { name: string }) => asset.name.endsWith('.deb'))
+          // Matched by arch because releases also carry arm64 packages.
+          const deb = data.assets?.find((asset: { name: string }) =>
+            asset.name.endsWith('_amd64.deb'),
+          )
           if (deb) {
             setLinuxDownloadUrl(deb.browser_download_url)
             setLinuxDownloadSize(formatBytes(deb.size))
           }
-          const rpm = data.assets?.find((asset: { name: string }) => asset.name.endsWith('.rpm'))
+          const rpm = data.assets?.find((asset: { name: string }) =>
+            asset.name.endsWith('.x86_64.rpm'),
+          )
           if (rpm) setLinuxRpmUrl(rpm.browser_download_url)
           // Not `.AppImage.tar.gz`/`.sig` - the updater's own companion files, not the app itself
           const appImage = data.assets?.find((asset: { name: string }) =>
