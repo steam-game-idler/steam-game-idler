@@ -122,8 +122,14 @@ fn appimage_prefer_system_libraries() {
     // Debian/Ubuntu multiarch, Fedora/openSUSE lib64, Arch/SteamOS plain lib. Only dirs that exist
     // are used; duplicates via /lib -> /usr/lib symlinks are harmless.
     const SYSTEM_LIB_DIRS: &[&str] = &[
+        #[cfg(target_arch = "x86_64")]
         "/usr/lib/x86_64-linux-gnu",
+        #[cfg(target_arch = "x86_64")]
         "/lib/x86_64-linux-gnu",
+        #[cfg(target_arch = "aarch64")]
+        "/usr/lib/aarch64-linux-gnu",
+        #[cfg(target_arch = "aarch64")]
+        "/lib/aarch64-linux-gnu",
         "/usr/lib64",
         "/lib64",
         "/usr/lib",

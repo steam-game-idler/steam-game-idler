@@ -312,7 +312,6 @@ jobs:
   # build_linux_bundle uses below - a self-contained .NET publish for linux-x64 bundles its
   # own portable runtime, unlike the native Rust/GTK build, which needs the oldest-supported base
   # to avoid raising the binary's minimum glibc requirement.
-  # arm64 is cross-published from the same x64 runner, since nothing here is compiled natively.
   build_dotnet_libs_linux:
     runs-on: ubuntu-latest
     needs: [fetch_previous_version, validate_version]
@@ -630,9 +629,6 @@ jobs:
   # user's system has raises the compiled binary's minimum required version and it refuses to launch
   # on anything older). A real VM/native runner also sidesteps the FUSE-in-a-container problems the
   # AppImage tooling (linuxdeploy) is known to hit under Docker.
-  #
-  # arm64 only ships .deb/.rpm. Neither self-updates (see platform::can_auto_update), so arm64 needs
-  # no latest.json entry.
   build_linux_bundle:
     needs: [build_dotnet_libs_linux, prepare]
     timeout-minutes: 30
@@ -641,10 +637,10 @@ jobs:
         include:
           - arch: x64
             runner: ubuntu-22.04
-            bundles: appimage,deb,rpm
+            platform: linux-x86_64
           - arch: arm64
             runner: ubuntu-22.04-arm
-            bundles: deb,rpm
+            platform: linux-aarch64
     runs-on: ${{ matrix.runner }}
     permissions:
       actions: write # delete this job's own dotnet-libs-linux artifact in the cleanup step
@@ -839,7 +835,7 @@ jobs:
           set -euo pipefail
           export NEXT_TELEMETRY_DISABLED=1
           export TAURI_CI=1
-          pnpm tauri build --bundles ${{ matrix.bundles }}
+          pnpm tauri build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -863,9 +859,8 @@ jobs:
         # convention isn't guaranteed - a hardcoded filename would be a silent latest.json footgun
         # if it's ever wrong. GitHub replaces literal spaces in an uploaded release asset's
         # filename with dots in its generated download URL - replicated here to match. Only this
-        # job's own linux-x86_64 entry is written here - `publish` merges this with the Windows
-        # job's entry into the single latest.json that actually gets committed.
-        if: matrix.arch == 'x64'
+        # job's own matrix.platform entry is written here - `publish` merges this with the other
+        # jobs' entries into the single latest.json that actually gets committed.
         run: |
           set -euo pipefail
           python3 -c "
@@ -888,26 +883,25 @@ jobs:
               latest_json = json.load(json_file)
 
           url = f\"https://github.com/${{ github.repository }}/releases/download/${{ github.event.inputs.version }}/{artifact_name.replace(' ', '.')}\"
-          latest_json['platforms']['linux-x86_64'] = {'signature': new_signature, 'url': url}
+          latest_json['platforms']['${{ matrix.platform }}'] = {'signature': new_signature, 'url': url}
 
           with open(latest_json_path, 'w') as json_file:
               json.dump(latest_json, json_file, indent=2)
 
-          print(f'Updated latest.json with linux-x86_64 entry: {url}')
+          print(f'Updated latest.json with ${{ matrix.platform }} entry: {url}')
           "
 
       - name: Stage bundle for publish
         run: |
           set -euo pipefail
           mkdir -p ./dist-linux
+          cp ./src-tauri/target/release/bundle/appimage/*.AppImage ./dist-linux/
+          cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz ./dist-linux/
+          cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz.sig ./dist-linux/
           cp ./src-tauri/target/release/bundle/deb/*.deb ./dist-linux/
           cp ./src-tauri/target/release/bundle/rpm/*.rpm ./dist-linux/
-          if [ "${{ matrix.arch }}" = "x64" ]; then
-            cp ./src-tauri/target/release/bundle/appimage/*.AppImage ./dist-linux/
-            cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz ./dist-linux/
-            cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz.sig ./dist-linux/
-            cp ./latest.json ./dist-linux/
-          fi
+          # Named per platform because `publish` merges both arches into one dist-linux/
+          cp ./latest.json ./dist-linux/latest-${{ matrix.platform }}.json
 
       - name: Upload linux-bundle
         uses: actions/upload-artifact@v4
@@ -1200,9 +1194,10 @@ jobs:
                   windows_latest = json.load(f)
               latest_json['platforms']['windows-x86_64'] = windows_latest['platforms']['windows-x86_64']
 
-          with open('dist-linux/latest.json', 'r') as f:
-              linux_latest = json.load(f)
-          latest_json['platforms']['linux-x86_64'] = linux_latest['platforms']['linux-x86_64']
+          for platform in ('linux-x86_64', 'linux-aarch64'):
+              with open(f'dist-linux/latest-{platform}.json', 'r') as f:
+                  linux_latest = json.load(f)
+              latest_json['platforms'][platform] = linux_latest['platforms'][platform]
 
           with open('dist-macos/latest.json', 'r') as f:
               macos_latest = json.load(f)
@@ -1232,7 +1227,7 @@ jobs:
           WINDOWS_RESULT: ${{ needs.build_windows_bundle.result }}
         run: |
           set -euo pipefail
-          dist_args=(--dist linux-x86_64=dist-linux --dist darwin-aarch64=dist-macos)
+          dist_args=(--dist linux-x86_64=dist-linux --dist linux-aarch64=dist-linux --dist darwin-aarch64=dist-macos)
           if [ "$WINDOWS_RESULT" = "success" ]; then
             dist_args+=(--dist windows-x86_64=dist-windows)
           elif [ "$DRY_RUN" != "true" ]; then
@@ -1269,6 +1264,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WINDOWS_NAME: ${{ steps.build_r2_latest.outputs.windows_name }}
           LINUX_NAME: ${{ steps.build_r2_latest.outputs.linux_name }}
+          LINUX_ARM64_NAME: ${{ steps.build_r2_latest.outputs.linux_arm64_name }}
           MACOS_NAME: ${{ steps.build_r2_latest.outputs.macos_name }}
         # The binaries get a long, immutable cache, safe since their filenames are version-stamped.
         # Re-uploading after a failed release is still fine, because the verification below uses its
@@ -1289,7 +1285,8 @@ jobs:
           shopt -s nullglob
 
           windows_files=(./dist-windows/*.nsis.zip)
-          linux_files=(./dist-linux/*.AppImage.tar.gz)
+          linux_files=(./dist-linux/*_amd64.AppImage.tar.gz)
+          linux_arm64_files=(./dist-linux/*_aarch64.AppImage.tar.gz)
           macos_files=(./dist-macos/*.app.tar.gz)
 
           if [ "${#windows_files[@]}" -ne 1 ]; then
@@ -1297,7 +1294,11 @@ jobs:
             exit 1
           fi
           if [ "${#linux_files[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly one .AppImage.tar.gz file in dist-linux/, found ${#linux_files[@]}"
+            echo "::error::Expected exactly one _amd64.AppImage.tar.gz file in dist-linux/, found ${#linux_files[@]}"
+            exit 1
+          fi
+          if [ "${#linux_arm64_files[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one _aarch64.AppImage.tar.gz file in dist-linux/, found ${#linux_arm64_files[@]}"
             exit 1
           fi
           if [ "${#macos_files[@]}" -ne 1 ]; then
@@ -1312,6 +1313,11 @@ jobs:
 
           npx --yes wrangler r2 object put "steam-game-idler/updater/${LINUX_NAME}" \
             --file="${linux_files[0]}" \
+            --cache-control="public, max-age=31536000, immutable" \
+            --remote
+
+          npx --yes wrangler r2 object put "steam-game-idler/updater/${LINUX_ARM64_NAME}" \
+            --file="${linux_arm64_files[0]}" \
             --cache-control="public, max-age=31536000, immutable" \
             --remote
 

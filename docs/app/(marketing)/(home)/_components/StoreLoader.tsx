@@ -81,7 +81,7 @@ export default function StoreLoader() {
           if (rpm) setLinuxRpmUrl(rpm.browser_download_url)
           // Not `.AppImage.tar.gz`/`.sig` - the updater's own companion files, not the app itself
           const appImage = data.assets?.find((asset: { name: string }) =>
-            asset.name.endsWith('.AppImage'),
+            asset.name.endsWith('_amd64.AppImage'),
           )
           if (appImage) setLinuxAppImageUrl(appImage.browser_download_url)
           // macOS (Apple Silicon) disk image - same "unset until a release ships one" rule as Linux.
