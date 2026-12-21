@@ -941,8 +941,10 @@ body:has(.page-backdrop) .page-toolbar-solid {
    `main`, since which element scrolls varies by page (a tab panel, a virtualized grid, a filter
    panel), and overlays render outside `main`, so their scrollbars aren't affected. The Games list
    is the exception, since its bar starts further down the page: GamesList.tsx sets its inset as the
-   bar scrolls up to dock. */
-main:has(.page-toolbar) *:not(.games-list-scroller)::-webkit-scrollbar-track {
+   bar scrolls up to dock. So is the Achievement Unlocker's full queue, a box within the page that
+   never runs behind the bar. */
+main:has(.page-toolbar)
+  *:not(.games-list-scroller, .unlock-queue-scroller)::-webkit-scrollbar-track {
   margin-top: var(--page-toolbar-height);
 }
 

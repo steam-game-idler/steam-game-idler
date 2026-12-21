@@ -77,6 +77,7 @@ pub struct ActiveGameProgress {
     /// max-unlocks override or the total remaining-achievements count, whichever is smaller -
     /// mirrors `main`'s `achievementCount` display field.
     pub achievement_count: u32,
+    /// Every achievement still to unlock this session, soonest first (at most `achievement_count`).
     pub upcoming: Vec<UpcomingAchievement>,
     /// The game's overall achievement progress (already unlocked, out of every achievement in its
     /// schema), read from the same data the scan fetched and counted up as this session unlocks -

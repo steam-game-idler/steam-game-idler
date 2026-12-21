@@ -72,10 +72,6 @@ const MAX_UNLOCK_ATTEMPTS: usize = 3;
 const RETRY_BACKOFF: [Duration; MAX_UNLOCK_ATTEMPTS - 1] =
     [Duration::from_secs(2), Duration::from_secs(5)];
 
-/// How many of the soonest-upcoming achievements to project in [`ActiveGameProgress::upcoming`] -
-/// matches `main`'s `buildUpcomingQueue` default `limit`.
-const UPCOMING_LIMIT: usize = 5;
-
 /// How long to wait before re-scanning when a pass found nothing to unlock only because Steam
 /// couldn't serve the queued games right now (see [`ScanOutcome`]) - without a wait, the loop
 /// would immediately re-scan and spin for as long as Steam stays closed or a game stays locked.
@@ -466,11 +462,42 @@ async fn update_game(
     }
 }
 
-/// Projects the next [`UPCOMING_LIMIT`] achievements starting at `achievements[start_index..]` and
-/// when each will unlock, matching `main`'s `buildUpcomingQueue`: the first projected item lands at
-/// `now + initial_delay_ms`, each subsequent one adds the *previous* achievement's own resolved
+/// Projects every achievement this session still has to unlock in one game, starting at
+/// `achievements[start_index..]`, and when each will unlock: the first lands at
+/// `now_ms + initial_delay_ms`, each subsequent one adds the *previous* achievement's own resolved
 /// delay (`delays[i - 1]`) - the same values actually used to pace the real unlocks, so the
-/// projection and the real wait can never disagree.
+/// projection and the real wait can never disagree. `limit` is how many unlocks are left before the
+/// game is done, so a per-game max-unlocks override doesn't list achievements it will never reach.
+fn project_upcoming(
+    achievements: &[ScannedAchievement],
+    delays: &[u64],
+    start_index: usize,
+    initial_delay_ms: u64,
+    limit: usize,
+    now_ms: i64,
+) -> Vec<UpcomingAchievement> {
+    let mut unlock_at_ms = now_ms + initial_delay_ms as i64;
+    achievements
+        .iter()
+        .zip(delays)
+        .skip(start_index)
+        .take(limit)
+        .map(|(achievement, delay_ms)| {
+            let upcoming = UpcomingAchievement {
+                id: achievement.id.clone(),
+                name: achievement.name.clone(),
+                icon_locked: achievement.icon_locked.clone(),
+                icon: achievement.icon.clone(),
+                percent: achievement.percent,
+                unlock_at_ms,
+            };
+            unlock_at_ms += *delay_ms as i64;
+            upcoming
+        })
+        .collect()
+}
+
+/// Refreshes a running game's [`ActiveGameProgress::upcoming`] - see [`project_upcoming`].
 async fn update_upcoming(
     state: &Mutex<AchievementUnlockerState>,
     app_id: u32,
@@ -479,27 +506,18 @@ async fn update_upcoming(
     start_index: usize,
     initial_delay_ms: u64,
 ) {
-    let now = chrono::Utc::now().timestamp_millis();
-    let mut cumulative = initial_delay_ms as i64;
-    let mut upcoming = Vec::new();
-    for i in start_index..achievements.len() {
-        if upcoming.len() >= UPCOMING_LIMIT {
-            break;
-        }
-        if i > start_index {
-            cumulative += delays[i - 1] as i64;
-        }
-        let achievement = &achievements[i];
-        upcoming.push(UpcomingAchievement {
-            id: achievement.id.clone(),
-            name: achievement.name.clone(),
-            icon_locked: achievement.icon_locked.clone(),
-            icon: achievement.icon.clone(),
-            percent: achievement.percent,
-            unlock_at_ms: now + cumulative,
-        });
-    }
-    update_game(state, app_id, |g| g.upcoming = upcoming).await;
+    let now_ms = chrono::Utc::now().timestamp_millis();
+    update_game(state, app_id, |g| {
+        g.upcoming = project_upcoming(
+            achievements,
+            delays,
+            start_index,
+            initial_delay_ms,
+            g.achievement_count as usize,
+            now_ms,
+        );
+    })
+    .await;
 }
 
 fn random_delay_ms(min_minutes: u32, max_minutes: u32) -> u64 {
@@ -1696,6 +1714,56 @@ mod tests {
         assert!(max_playtime_applies(true, &excluded, 570).await);
         assert!(!max_playtime_applies(false, &excluded, 570).await);
         assert!(!max_playtime_applies(true, &excluded, 440).await);
+    }
+
+    fn scanned(id: &str) -> ScannedAchievement {
+        ScannedAchievement {
+            id: id.to_string(),
+            name: id.to_string(),
+            icon_locked: String::new(),
+            icon: String::new(),
+            percent: None,
+            delay_next_unlock_ms: None,
+        }
+    }
+
+    fn projected(start_index: usize, initial_delay_ms: u64, limit: usize) -> Vec<(String, i64)> {
+        let achievements: Vec<_> = ["a", "b", "c", "d", "e", "f", "g"].map(scanned).into();
+        let delays = [10, 20, 30, 40, 50, 60, 70];
+        project_upcoming(
+            &achievements,
+            &delays,
+            start_index,
+            initial_delay_ms,
+            limit,
+            1_000,
+        )
+        .into_iter()
+        .map(|u| (u.id, u.unlock_at_ms))
+        .collect()
+    }
+
+    #[test]
+    fn upcoming_lists_every_remaining_achievement_with_cumulative_delays() {
+        let upcoming = projected(1, 5, 6);
+        assert_eq!(upcoming.len(), 6);
+        assert_eq!(upcoming[0], ("b".to_string(), 1_005));
+        assert_eq!(upcoming[1], ("c".to_string(), 1_025));
+        assert_eq!(upcoming[5], ("g".to_string(), 1_205));
+    }
+
+    #[test]
+    fn upcoming_stops_at_the_max_unlocks_override() {
+        let upcoming = projected(0, 0, 2);
+        assert_eq!(
+            upcoming,
+            [("a".to_string(), 1_000), ("b".to_string(), 1_010)]
+        );
+    }
+
+    #[test]
+    fn upcoming_is_empty_past_the_last_achievement() {
+        assert!(projected(7, 0, 3).is_empty());
     }
 
     fn deferred(app_id: u32, code: &str, client_wide: bool) -> DeferredGame {
