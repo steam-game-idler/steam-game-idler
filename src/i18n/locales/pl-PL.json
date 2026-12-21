@@ -173,8 +173,6 @@
       "startingAt": "Już od ${{price}}/mies. · Anuluj w dowolnym momencie"
     },
     "section": {
-      "topFeatures": "Najważniejsze funkcje",
-      "seeAllFeatures": "Zobacz wszystkie funkcje",
       "chooseTier": "Wybierz plan",
       "comparePlans": "Porównaj plany",
       "faq": "Najczęściej zadawane pytania"

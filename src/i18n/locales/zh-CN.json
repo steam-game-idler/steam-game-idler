@@ -203,8 +203,6 @@
       "startingAt": "起价 ${{price}}/月 · 可随时取消"
     },
     "section": {
-      "topFeatures": "主要功能",
-      "seeAllFeatures": "查看全部功能",
       "chooseTier": "选择您的套餐",
       "comparePlans": "对比套餐",
       "faq": "常见问题"
