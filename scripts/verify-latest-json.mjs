@@ -41,7 +41,7 @@ const GITHUB_DOWNLOAD_BASE_URL = 'https://github.com/zevnda/steam-game-idler/rel
 // Only platforms with a self-updating build belong here: Windows portable and Linux .deb/.rpm never
 // read latest.json (see platform::is_portable/can_auto_update). The macOS .app self-updates unless
 // it runs from the DMG or a translocated copy, which is a property of the install, not of the build.
-const PLATFORMS = ['windows-x86_64', 'linux-x86_64', 'darwin-aarch64']
+const PLATFORMS = ['windows-x86_64', 'linux-x86_64', 'linux-aarch64', 'darwin-aarch64']
 
 const DOWNLOAD_TIMEOUT_MS = 5 * 60_000
 const LIVE_MANIFEST_TIMEOUT_MS = 30_000
@@ -298,7 +298,7 @@ function runR2Manifest({ in: input, out }) {
   if (process.env.GITHUB_OUTPUT) {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
-      `windows_name=${names['windows-x86_64']}\nlinux_name=${names['linux-x86_64']}\nmacos_name=${names['darwin-aarch64']}\n`,
+      `windows_name=${names['windows-x86_64']}\nlinux_name=${names['linux-x86_64']}\nlinux_arm64_name=${names['linux-aarch64']}\nmacos_name=${names['darwin-aarch64']}\n`,
     )
   }
   console.log(`Wrote ${out} for version ${manifest.version}`)

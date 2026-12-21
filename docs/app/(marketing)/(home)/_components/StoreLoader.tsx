@@ -17,6 +17,9 @@ export default function StoreLoader() {
     setLinuxDownloadSize,
     setLinuxRpmUrl,
     setLinuxAppImageUrl,
+    setLinuxArm64DebUrl,
+    setLinuxArm64RpmUrl,
+    setLinuxArm64AppImageUrl,
     setWindowsPortableUrl,
     setMacDownloadUrl,
     setMacDownloadSize,
@@ -67,18 +70,36 @@ export default function StoreLoader() {
           // - these all stay unset (empty string) on any older release, which every Linux-aware
           // consumer (DownloadHero, FinalCta, DocsCTA) already treats as "not available yet"
           // and falls back to Windows for, so this needs no feature-flagging of its own.
-          const deb = data.assets?.find((asset: { name: string }) => asset.name.endsWith('.deb'))
+          // Matched by arch: releases carry an x86-64 and an ARM64 build of each Linux format.
+          const deb = data.assets?.find((asset: { name: string }) =>
+            asset.name.endsWith('_amd64.deb'),
+          )
           if (deb) {
             setLinuxDownloadUrl(deb.browser_download_url)
             setLinuxDownloadSize(formatBytes(deb.size))
           }
-          const rpm = data.assets?.find((asset: { name: string }) => asset.name.endsWith('.rpm'))
+          const rpm = data.assets?.find((asset: { name: string }) =>
+            asset.name.endsWith('.x86_64.rpm'),
+          )
           if (rpm) setLinuxRpmUrl(rpm.browser_download_url)
           // Not `.AppImage.tar.gz`/`.sig` - the updater's own companion files, not the app itself
           const appImage = data.assets?.find((asset: { name: string }) =>
-            asset.name.endsWith('.AppImage'),
+            asset.name.endsWith('_amd64.AppImage'),
           )
           if (appImage) setLinuxAppImageUrl(appImage.browser_download_url)
+          // ARM64 builds of the same formats - only on releases from Linux ARM64 support onwards
+          const arm64Deb = data.assets?.find((asset: { name: string }) =>
+            asset.name.endsWith('_arm64.deb'),
+          )
+          if (arm64Deb) setLinuxArm64DebUrl(arm64Deb.browser_download_url)
+          const arm64Rpm = data.assets?.find((asset: { name: string }) =>
+            asset.name.endsWith('.aarch64.rpm'),
+          )
+          if (arm64Rpm) setLinuxArm64RpmUrl(arm64Rpm.browser_download_url)
+          const arm64AppImage = data.assets?.find((asset: { name: string }) =>
+            asset.name.endsWith('_aarch64.AppImage'),
+          )
+          if (arm64AppImage) setLinuxArm64AppImageUrl(arm64AppImage.browser_download_url)
           // macOS (Apple Silicon) disk image - same "unset until a release ships one" rule as Linux.
           // Not `.app.tar.gz` - that's the updater's package
           const dmg = data.assets?.find((asset: { name: string }) => asset.name.endsWith('.dmg'))
@@ -102,6 +123,9 @@ export default function StoreLoader() {
     setLinuxDownloadSize,
     setLinuxRpmUrl,
     setLinuxAppImageUrl,
+    setLinuxArm64DebUrl,
+    setLinuxArm64RpmUrl,
+    setLinuxArm64AppImageUrl,
     setWindowsPortableUrl,
     setMacDownloadUrl,
     setMacDownloadSize,

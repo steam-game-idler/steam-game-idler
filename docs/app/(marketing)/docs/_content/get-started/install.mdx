@@ -8,7 +8,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 
 # Install
 
-SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit) and **macOS** (12 or later, Apple Silicon only). Follow the steps below for your OS and install method.
+SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **macOS** (12 or later, Apple Silicon only). Follow the steps below for your OS and install method.
 
 ## Windows Installer
 
@@ -77,10 +77,17 @@ SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit) and **macOS** (12 o
 <Steps>
   <Step>
     ### Download
-    Download the file matching your distro/format from the [latest release](https://github.com/zevnda/steam-game-idler/releases/latest/) page on GitHub:
-    - **Debian/Ubuntu-based**: `Steam.Game.Idler_X.X.X_amd64.deb`
-    - **Fedora/openSUSE-based**: `Steam.Game.Idler_X.X.X-1.x86_64.rpm`
-    - **Any distro**: `Steam.Game.Idler_X.X.X_amd64.AppImage`
+    Every Linux release comes in two versions: one for regular 64-bit PCs (x86-64) and one for 64-bit ARM devices (ARM64). Not sure which you have? Run `uname -m` in a terminal: `x86_64` means x86-64, `aarch64` means ARM64. 32-bit systems aren't supported
+
+    Download the file matching your distro and CPU from the [latest release](https://github.com/zevnda/steam-game-idler/releases/latest/) page on GitHub:
+
+    | Distro | x86-64 | ARM64 |
+    | --- | --- | --- |
+    | **Debian/Ubuntu-based** | `Steam.Game.Idler_X.X.X_amd64.deb` | `Steam.Game.Idler_X.X.X_arm64.deb` |
+    | **Fedora/openSUSE-based** | `Steam.Game.Idler-X.X.X-1.x86_64.rpm` | `Steam.Game.Idler-X.X.X-1.aarch64.rpm` |
+    | **Any distro** | `Steam.Game.Idler_X.X.X_amd64.AppImage` | `Steam.Game.Idler_X.X.X_aarch64.AppImage` |
+
+    The commands below use the x86-64 file names. On ARM64, use the matching ARM64 file name from the table instead
   </Step>
 
   <Step>
@@ -91,7 +98,7 @@ SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit) and **macOS** (12 o
       ```
     * **rpm**:
       ```bash
-      sudo rpm -i Steam.Game.Idler_X.X.X-1.x86_64.rpm
+      sudo rpm -i Steam.Game.Idler-X.X.X-1.x86_64.rpm
       ```
   </Step>
 

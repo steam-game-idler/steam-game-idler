@@ -4,14 +4,15 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
     <!-- Default/dev-build RID - unchanged, so a plain `dotnet build`/`dotnet publish` with no `-r`
-         flag keeps producing the exact win-x64 output it always has. A Linux daemon-only publish
-         overrides this from the command line (`dotnet publish -r linux-x64 ...`), which sets
-         RuntimeIdentifier as an MSBuild global property and wins over this project-file default -
-         that's what every `'$(RuntimeIdentifier)' != 'win-x64'` Condition below keys off of. -->
+         flag keeps producing the exact win-x64 output it always has. A Linux/macOS daemon-only
+         publish overrides this from the command line (`dotnet publish -r linux-x64 ...`, or
+         linux-arm64/osx-arm64), which sets RuntimeIdentifier as an MSBuild global property and
+         wins over this project-file default - that's what every
+         `'$(RuntimeIdentifier)' != 'win-x64'` Condition below keys off of. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <!-- x64 for win-x64/linux-x64; the macOS publish (osx-arm64) must not pin x64 or the SDK rejects
-         the RID/PlatformTarget mismatch (NETSDK1032). -->
-    <PlatformTarget Condition="'$(RuntimeIdentifier)' != 'osx-arm64'">x64</PlatformTarget>
+    <!-- x64 for win-x64/linux-x64; the arm64 publishes (osx-arm64, linux-arm64) must not pin x64 or
+         the SDK rejects the RID/PlatformTarget mismatch (NETSDK1032). -->
+    <PlatformTarget Condition="'$(RuntimeIdentifier)' != 'osx-arm64' and '$(RuntimeIdentifier)' != 'linux-arm64'">x64</PlatformTarget>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <!-- Interop/NativeStrings.cs uses raw pointer arithmetic for UTF-8 marshaling. -->
@@ -103,7 +104,7 @@
        liblttng-ust.so.0 dependency (not installed on the build machine, and not worth installing
        just to satisfy a profiler this app never uses) - discovered via a real Linux AppImage build
        failure, not proactively. `<Delete>` silently no-ops on any filename that doesn't exist for
-       the current RID, so this one unconditioned list is safe for both platforms without a
+       the current RID, so this one unconditioned list is safe for every platform without a
        RuntimeIdentifier split. -->
   <Target Name="RemoveDiagnosticOnlyPublishFiles" AfterTargets="Publish" Condition="'$(PublishSingleFile)' != 'true'">
     <ItemGroup>
@@ -151,8 +152,8 @@
     </Content>
   </ItemGroup>
 
-  <!-- Linux publish (RuntimeIdentifier != win-x64) is agent (daemon) mode only. These files all sit
-       behind CLI mode / the local Steam client, which has no Linux equivalent:
+  <!-- Linux/macOS publish (RuntimeIdentifier != win-x64) is agent (daemon) mode only. These files
+       all sit behind CLI mode / the local Steam client, which has no Linux/macOS equivalent:
          - Cli/**            - the entire one-shot CLI dispatch surface, Steamworks.NET-backed.
          - Interop/**         - the raw steamclient64.dll P/Invoke layer, only ever consumed by
                                  Backends/SteamworksLocalBackend.cs below.
@@ -169,7 +170,7 @@
                                  Steam install.
        Everything else under Core/**, Daemon/**, and Backends/SteamKitRemoteBackend.cs is already
        plain managed .NET/SteamKit2 with no Windows-only dependency, and keeps compiling unchanged
-       for both RIDs. -->
+       for every RID. -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' != 'win-x64'">
     <Compile Remove="Cli\**\*.cs" />
     <Compile Remove="Interop\**\*.cs" />

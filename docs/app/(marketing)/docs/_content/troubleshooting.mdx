@@ -21,7 +21,7 @@ This page covers common issues and their solutions when using Steam Game Idler.
 <Steps>
   <Step>
     ### Check System Requirements
-    - Windows 10/11, Linux (64-bit) or macOS 12+ (Apple Silicon)
+    - Windows 10/11, Linux (64-bit, x86 or ARM) or macOS 12+ (Apple Silicon)
     - Internet connection
     - Steam client installed and running (only required if you use [Local Sign-in](/docs/get-started/how-to-sign-in#local-sign-in), which is Windows-only — Linux and macOS support Steam Sign-in only)
   </Step>
@@ -496,6 +496,10 @@ This page covers common issues and their solutions when using Steam Game Idler.
 <Accordions type="multiple">
   <Accordion title="Which Linux install format should I use?" id="linux-which-format">
     Either works. The AppImage updates itself automatically; `.deb` and `.rpm` integrate with your desktop's application launcher and are managed by your package manager, but don't update in-app (see [Install](/docs/get-started/install#linux) for the full comparison). From v6.2.9, the AppImage performs the same as `.deb`/`.rpm` on any distro with WebKitGTK installed (see below).
+  </Accordion>
+
+  <Accordion title="Does SGI run on ARM Linux?" id="linux-arm">
+    Yes, on 64-bit ARM (ARM64, also called `aarch64`). Every release has ARM64 versions of the `.deb`, `.rpm` and AppImage, and the ARM64 AppImage updates itself like the x86-64 one. Run `uname -m` to check your CPU: `aarch64` means you need the ARM64 files (see [Install](/docs/get-started/install#linux)). 32-bit ARM systems (`armv7l` / `armhf`) aren't supported.
   </Accordion>
 
   <Accordion title="SGI feels slow, or some animations are turned off" id="linux-appimage-lag">

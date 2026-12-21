@@ -184,3 +184,53 @@ jobs:
       # Same suite as the Ubuntu job, so shared code that behaves differently on macOS fails here
       - name: Tests
         run: cargo test --lib --locked
+
+  # The `rust` job again on arm64: release.yml ships arm64 Linux builds too, and the aarch64-only
+  # cfg branches (main.rs's AppImage system library dirs) never compile on x86_64. A separate job
+  # rather than a matrix on `rust`, since a matrix would rename that required status check.
+  rust-linux-arm64:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    # The arm64 counterpart of the Ubuntu job's runner (and release.yml's arm64 Linux build)
+    runs-on: ubuntu-22.04-arm
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      # Same unpinned dependency list as the `rust` job (see its comment)
+      - name: Install system dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libsoup-3.0-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libxdo-dev
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Same stand-ins as the `rust` job (see its comment).
+      - name: Stub build outputs
+        run: |
+          mkdir -p libs ../out
+          touch libs/ci-placeholder
+
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --lib --locked

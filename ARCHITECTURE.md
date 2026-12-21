@@ -28,8 +28,8 @@ while to find. Work out why it's written that way before cleaning it up.
 
 ## Platforms
 
-SGI runs on Windows, Linux and macOS (Apple Silicon only). All three are properly supported, not
-Windows plus "best effort", but they don't all do the same things:
+SGI runs on Windows, Linux (x86-64 and ARM64) and macOS (Apple Silicon only). All three are
+properly supported, not Windows plus "best effort", but they don't all do the same things:
 
 - Windows supports both ways of signing in (see [Sign-in methods](#sign-in-methods)).
 - Linux and macOS only support agent mode. There's no local Steam client integration on either, and
@@ -325,7 +325,7 @@ before.
 
 CI runs Prettier, ESLint, `tsc` and the translation check on every PR. If you changed anything in
 `src-tauri/`, it also runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and
-`cargo test --lib` on Linux and macOS. You can run the same checks yourself:
+`cargo test --lib` on Linux (x86-64 and ARM64) and macOS. You can run the same checks yourself:
 
 ```bash
 pnpm typecheck

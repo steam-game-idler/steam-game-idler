@@ -1,7 +1,8 @@
 // Publishes `libs/SteamUtility` for whichever platform this script is running on - win-x64
-// (full CLI + agent build) on Windows, osx-arm64 on macOS and linux-x64 everywhere else (both
-// daemon-only builds, per the csproj's RID conditions). Keeps `pnpm build:libs` a single cross-platform entry point instead
-// of two separate scripts the two dev flows would have to remember to call correctly.
+// (full CLI + agent build) on Windows, osx-arm64 on macOS and linux-x64/linux-arm64 everywhere else
+// (all daemon-only builds, per the csproj's RID conditions). Keeps `pnpm build:libs` a single
+// cross-platform entry point instead of two separate scripts the two dev flows would have to
+// remember to call correctly.
 //
 // PublishSingleFile=false, matching both release.yml CI jobs (#1953 for Windows, mirrored for
 // Linux) - a bundled single-file exe was confirmed via VirusTotal testing to trip SecureAge's
@@ -11,7 +12,8 @@ import { execSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-const rid = { win32: 'win-x64', darwin: 'osx-arm64' }[process.platform] ?? 'linux-x64'
+const linuxRid = process.arch === 'arm64' ? 'linux-arm64' : 'linux-x64'
+const rid = { win32: 'win-x64', darwin: 'osx-arm64' }[process.platform] ?? linuxRid
 
 // Always publish from clean Release intermediates. An incremental trimmed publish can reuse the
 // previous run's SteamUtility.deps.json even when the new code needs a framework assembly the old

@@ -18,6 +18,9 @@ const LATEST_RELEASE = 'https://github.com/zevnda/steam-game-idler/releases/late
 
 // The home hero's secondary-button look (ShowcaseHero.tsx's "Try the live demo")
 const secondaryLinkClass = 'btn-ghost px-4 py-2 text-sm rounded-full'
+// Same underline treatment as the "Not on ...? Get it for" platform switch below
+const inlineLinkClass =
+  'underline underline-offset-4 hover:text-text-primary transition-colors duration-150'
 
 const PLATFORMS = {
   windows: { label: 'Windows', Icon: FaWindows, requirement: 'Windows 10 / 11' },
@@ -36,6 +39,9 @@ export default function DownloadHero() {
     linuxDownloadSize,
     linuxRpmUrl,
     linuxAppImageUrl,
+    linuxArm64DebUrl,
+    linuxArm64RpmUrl,
+    linuxArm64AppImageUrl,
     windowsPortableUrl,
     macDownloadUrl,
     macDownloadSize,
@@ -56,6 +62,8 @@ export default function DownloadHero() {
     o => o !== os && offeredOS({ ...store, selectedOS: o }) === o,
   )
   const hasVersion = Boolean(latestVersion) && latestVersion !== '0.0.0'
+  // Releases from before Linux ARM64 support have no ARM64 files to link to
+  const showArm64 = isLinux && Boolean(linuxArm64DebUrl)
   // everything below that changes with the platform crossfades when it's switched
   const swap = useSwapKey(os)
 
@@ -172,6 +180,40 @@ export default function DownloadHero() {
               </Link>
             )}
           </div>
+
+          {/* The ARM64 builds of the Linux formats. Never the primary Linux download (a browser can't
+              tell ARM64 Linux apart, see globalStore.ts), so they're offered here instead. Always
+              rendered and only made visible, for the same no-layout-shift reason as the row above. */}
+          <p
+            key={`arm64-${swap.key}`}
+            data-analytics-placement='download_hero_arm64'
+            className={`mt-4 text-sm text-text-muted ${showArm64 ? '' : 'invisible'} ${swap.className}`}
+          >
+            On ARM64? Get the{' '}
+            <Link
+              prefetch={false}
+              href={linuxArm64DebUrl || LATEST_RELEASE}
+              className={inlineLinkClass}
+            >
+              .deb
+            </Link>
+            ,{' '}
+            <Link
+              prefetch={false}
+              href={linuxArm64RpmUrl || LATEST_RELEASE}
+              className={inlineLinkClass}
+            >
+              .rpm
+            </Link>{' '}
+            or{' '}
+            <Link
+              prefetch={false}
+              href={linuxArm64AppImageUrl || LATEST_RELEASE}
+              className={inlineLinkClass}
+            >
+              .AppImage
+            </Link>
+          </p>
 
           {/* Manual override - the platform above is only ever a best-effort default (client-side
               OS sniff, or a prior visit's choice), never a hard gate. Only offered once a real
