@@ -41,6 +41,10 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 type PendingMap = Arc<StdMutex<HashMap<String, oneshot::Sender<IpcResponse>>>>;
 
+/// Source of [`AgentProcess::instance`] numbers - process-wide, so no two `AgentProcess`es
+/// spawned during one app run ever share one.
+static NEXT_INSTANCE: AtomicU64 = AtomicU64::new(1);
+
 /// Whether another session on this account (typically the user's real Steam client on another
 /// machine) currently holds the account's single "playing a game" slot, as last reported by the
 /// daemon's `playing_session` event - see `Daemon/Bot/SteamBot.cs::PlayingBlocked` for the state
@@ -95,6 +99,11 @@ pub struct AgentProcess {
     family_locked_app_ids: Arc<StdMutex<Vec<u32>>>,
     /// Last-reported playing-session state - see [`PlayingSession`].
     playing_session: Arc<StdMutex<PlayingSession>>,
+    /// Identifies this one spawned process. The account key alone can't: a retried sign-in
+    /// (`AgentManager::respawn`) reuses the same key for a fresh process, so a late event from the
+    /// old one would otherwise be indistinguishable from the new one's - see
+    /// `AgentManager::discard_failed_sign_in`.
+    instance: u64,
 }
 
 impl AgentProcess {
@@ -136,6 +145,7 @@ impl AgentProcess {
         let family_locked_app_ids: Arc<StdMutex<Vec<u32>>> = Arc::new(StdMutex::new(Vec::new()));
         let playing_session: Arc<StdMutex<PlayingSession>> =
             Arc::new(StdMutex::new(PlayingSession::default()));
+        let instance = NEXT_INSTANCE.fetch_add(1, Ordering::Relaxed);
 
         spawn_stdout_reader(
             stdout,
@@ -147,6 +157,7 @@ impl AgentProcess {
                 idle_app_ids: idle_app_ids.clone(),
                 family_locked_app_ids: family_locked_app_ids.clone(),
                 playing_session: playing_session.clone(),
+                instance,
             },
         );
         spawn_stderr_forwarder(stderr, account_key.clone());
@@ -164,7 +175,13 @@ impl AgentProcess {
             idle_app_ids,
             family_locked_app_ids,
             playing_session,
+            instance,
         })
+    }
+
+    /// This process's identity - see the `instance` field doc comment.
+    pub fn instance(&self) -> u64 {
+        self.instance
     }
 
     /// The account's SteamID64, once a `status_changed` event has resolved one - see the `steam_id`
@@ -263,13 +280,15 @@ fn app_id_list(payload: &HashMap<String, serde_json::Value>, field: &str) -> Vec
         .unwrap_or_default()
 }
 
-/// The event-derived caches `handle_line` keeps current for one `AgentProcess` - bundled so each
-/// new cache doesn't widen every reader-side function signature by one more parameter.
+/// The event-derived caches `handle_line` keeps current for one `AgentProcess`, plus that
+/// process's [`instance`](AgentProcess::instance) - bundled so each new piece doesn't widen every
+/// reader-side function signature by one more parameter.
 struct ProcessState {
     steam_id: Arc<StdMutex<Option<String>>>,
     idle_app_ids: Arc<StdMutex<Vec<u32>>>,
     family_locked_app_ids: Arc<StdMutex<Vec<u32>>>,
     playing_session: Arc<StdMutex<PlayingSession>>,
+    instance: u64,
 }
 
 fn spawn_stdout_reader(
@@ -330,6 +349,7 @@ async fn handle_line(
         idle_app_ids,
         family_locked_app_ids,
         playing_session,
+        instance,
     } = process_state;
     let message: IpcMessage = match serde_json::from_str(line) {
         Ok(m) => m,
@@ -387,6 +407,24 @@ async fn handle_line(
                         *account_key.lock().unwrap() = real_key;
                     }
                 }
+            }
+
+            // A sign-in attempt (credentials after a guard prompt, or QR) failed for good - the
+            // daemon only sends this from `AuthFlow.cs`'s sign-in flows, never for a session that
+            // already logged on. Nothing will ever use this process again, so it's discarded here
+            // rather than left to whichever page started it: that page may already be gone (a QR
+            // attempt still starting when a password sign-in won) or may not clean up at all.
+            // Spawned so the kill can't hold up this event reaching the frontend just below.
+            if name == "login_failed" {
+                let app_handle = app_handle.clone();
+                let key = key.clone();
+                let instance = *instance;
+                tauri::async_runtime::spawn(async move {
+                    app_handle
+                        .state::<crate::steam_agent::AgentManager>()
+                        .discard_failed_sign_in(&key, instance)
+                        .await;
+                });
             }
 
             // Steam refused this session's reconnect for good (see `SteamBot.cs`'s

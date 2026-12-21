@@ -191,16 +191,22 @@ impl AgentManager {
         let initial_persona_state = self.cached_persona_state(app_handle, &key).await;
 
         let pass_b64 = base64::engine::general_purpose::STANDARD.encode(password.as_bytes());
-        let response = process
+        let outcome = process
             .send_request(move |id| {
                 IpcRequest::login(id, username, pass_b64, initial_persona_state)
             })
-            .await?;
-
-        let outcome = parse_login_response(response);
+            .await
+            .and_then(parse_login_response);
         match &outcome {
             Ok(o) => tracing::info!(account = %key, outcome = ?o, "agent login"),
-            Err(e) => tracing::warn!(account = %key, error = %e, "agent login failed"),
+            Err(e) => {
+                tracing::warn!(account = %key, error = %e, "agent login failed");
+                // Rejected before any guard prompt (e.g. a wrong password) - this attempt is over,
+                // and the frontend just shows the form again without ever cleaning up. A failure
+                // *after* a guard prompt arrives as a `login_failed` event instead, handled by
+                // `discard_failed_sign_in`.
+                self.discard_session(&key, &process, "failed sign-in").await;
+            }
         }
         if matches!(outcome, Ok(LoginOutcome::Success)) {
             self.apply_saved_persona_state(app_handle, &key).await;
@@ -376,12 +382,14 @@ impl AgentManager {
                     error = response.error.as_deref().unwrap_or("unknown_error"),
                     "agent session resume via saved token failed"
                 );
-                self.discard_session(&key, &process).await;
+                self.discard_session(&key, &process, "failed session resume")
+                    .await;
                 Ok(false)
             }
             Err(e) => {
                 tracing::warn!(account = %key, error = %e, "agent session resume via saved token failed");
-                self.discard_session(&key, &process).await;
+                self.discard_session(&key, &process, "failed session resume")
+                    .await;
                 Err(e)
             }
         }
@@ -389,8 +397,9 @@ impl AgentManager {
 
     /// Kills `process` and drops it from `sessions` - but only while it's still the process
     /// registered under `key`, so a concurrent [`respawn`](Self::respawn) that already replaced
-    /// (and killed) it never has its fresh replacement torn down by this.
-    async fn discard_session(&self, key: &str, process: &Arc<AgentProcess>) {
+    /// (and killed) it never has its fresh replacement torn down by this. `reason` only labels the
+    /// log line.
+    async fn discard_session(&self, key: &str, process: &Arc<AgentProcess>, reason: &'static str) {
         let removed = {
             let mut sessions = self.sessions.lock().await;
             let is_current = sessions
@@ -403,7 +412,46 @@ impl AgentManager {
         };
         if removed {
             process.kill().await;
-            tracing::info!(account = %key, "discarded agent process after failed session resume");
+            tracing::info!(account = %key, reason, "discarded agent process");
+        }
+    }
+
+    /// Kills the process behind a sign-in attempt the daemon reported as failed (`login_failed`,
+    /// see `process.rs`'s `handle_line`), whichever flow it belongs to: a QR attempt still in
+    /// `pending_qr`, or a credentials attempt in `sessions` that never logged on. Matched by
+    /// `instance` as well as `key`, so a late event from a process that a retry already replaced
+    /// (`respawn` reuses the key) can't tear down the retry. A no-op when the page already
+    /// cleaned up itself (`cancel_qr_login`) or the process is gone for any other reason.
+    pub async fn discard_failed_sign_in(&self, key: &str, instance: u64) {
+        let pending = {
+            let mut pending_qr = self.pending_qr.lock().await;
+            if pending_qr
+                .get(key)
+                .is_some_and(|process| process.instance() == instance)
+            {
+                pending_qr.remove(key)
+            } else {
+                None
+            }
+        };
+        let process = match pending {
+            Some(process) => Some(process),
+            None => {
+                let mut sessions = self.sessions.lock().await;
+                // `steam_id` is only `Some` once logged on, so a signed-in account is never touched
+                // even if a stray event ever matched it.
+                if sessions.get(key).is_some_and(|process| {
+                    process.instance() == instance && process.steam_id().is_none()
+                }) {
+                    sessions.remove(key)
+                } else {
+                    None
+                }
+            }
+        };
+        if let Some(process) = process {
+            process.kill().await;
+            tracing::info!(account = %key, "discarded agent process after failed sign-in");
         }
     }
 
