@@ -1,5 +1,12 @@
 name: Labeler
-on: [pull_request_target]
+# `pull_request`, not `pull_request_target`: since 2026-12-02 GitHub blocks
+# `pull_request_target` on public repositories unless an Actions policy allows it, and
+# every run ended in `startup_failure` without one. Labeling never needed the target
+# event's elevated context anyway - only `pull-requests: write`, which `pull_request`
+# grants for same-repo branches and Dependabot PRs. The checkout below now reads
+# `.github/labeler.yml` from the PR's own branch rather than `main`, which is fine since
+# only same-repo branches get past the `if:` below.
+on: [pull_request]
 
 concurrency:
   group: labeler-${{ github.event.pull_request.number }}
@@ -7,6 +14,10 @@ concurrency:
 
 jobs:
   label:
+    # Fork PRs only ever get a read-only token under `pull_request`, so the
+    # labeler couldn't write labels there anyway. Skip instead of running into a
+    # permission warning; label outside-contributor PRs by hand.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
