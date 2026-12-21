@@ -54,11 +54,21 @@ export const useAgentQrSignIn = () => {
   const sessionKeyRef = useRef<string | null>(null)
   const autoRetryCountRef = useRef(0)
   const retryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Bumped by every `cancel()`. `start()` only learns its session key once `agent_begin_qr_login`
+  // returns, a few seconds after it was called - a cancel landing in that window (a password
+  // sign-in winning, the screen unmounting) has no key to cancel yet. `start()` compares this
+  // before and after the call, and cancels the attempt itself if it was cancelled meanwhile.
+  const generationRef = useRef(0)
 
   // `AgentManager::cancel_qr_login` is documented as a no-op once `sessionKey` has already
   // resolved (promoted into the real `sessions` map) or never existed, so this is always safe to
   // call - on unmount after success, after a `login_failed` event, or a genuine user cancel.
   const cancel = useCallback(async () => {
+    generationRef.current += 1
+    if (retryTimeoutRef.current) {
+      clearTimeout(retryTimeoutRef.current)
+      retryTimeoutRef.current = null
+    }
     const sessionKey = sessionKeyRef.current
     sessionKeyRef.current = null
     if (sessionKey) {
@@ -69,12 +79,21 @@ export const useAgentQrSignIn = () => {
   const start = useCallback(async () => {
     setErrorCode(null)
     setPhase({ kind: 'starting' })
+    const generation = generationRef.current
 
     try {
       const challenge = await invoke<QrChallenge>('agent_begin_qr_login')
+      if (generation !== generationRef.current) {
+        // Cancelled while this attempt was still starting - see `generationRef`
+        logFrontendInfo('useAgentQrSignIn', 'QR attempt cancelled while starting - discarding it')
+        await invoke('agent_cancel_qr_login', { sessionKey: challenge.sessionKey }).catch(() => {})
+        return
+      }
       sessionKeyRef.current = challenge.sessionKey
       setPhase({ kind: 'challenge', challengeUrl: challenge.challengeUrl, scanState: 'waiting' })
     } catch (error) {
+      // An attempt cancelled while starting has nobody waiting on its error
+      if (generation !== generationRef.current) return
       sessionKeyRef.current = null
       setErrorCode(String(error))
       setPhase({ kind: 'error' })
@@ -83,11 +102,8 @@ export const useAgentQrSignIn = () => {
 
   // The way out once a code has been scanned. Steam never says when someone scans and then simply
   // doesn't respond on their phone, so without this they'd be left waiting until the code expired.
+  // `cancel()` below also clears any pending auto-retry.
   const requestNewCode = useCallback(async () => {
-    if (retryTimeoutRef.current) {
-      clearTimeout(retryTimeoutRef.current)
-      retryTimeoutRef.current = null
-    }
     autoRetryCountRef.current = 0
     logFrontendInfo('useAgentQrSignIn', 'new QR code requested after a scan')
     setPhase({ kind: 'starting' })
@@ -128,9 +144,9 @@ export const useAgentQrSignIn = () => {
         sessionKeyRef.current = null
         setPhase({ kind: 'success' })
       } else if (payload.event === 'login_failed') {
-        // The daemon process behind this session_key is still resident in `pending_qr` at this
-        // point (only `refresh_token` promotes/removes it) - cancel to kill it rather than
-        // leaking it, same as an explicit user cancel would.
+        // The backend already discards this attempt's daemon on `login_failed`
+        // (`AgentManager::discard_failed_sign_in`); cancelling here as well also resets this
+        // hook's own state, and is a harmless no-op on the Rust side.
         void cancel()
         const error =
           typeof payload.payload.error === 'string' ? payload.payload.error : 'agent_unknown_error'
