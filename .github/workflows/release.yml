@@ -308,11 +308,14 @@ jobs:
           "## .NET build`nSteamUtility.exe: $source" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
   # Agent-mode-only daemon build for Linux (libs/SteamUtility.csproj excludes Cli/**/Steamworks.NET
-  # for any RuntimeIdentifier != win-x64). Runs on plain ubuntu-latest, not the pinned older base
-  # build_linux_bundle uses below - a self-contained .NET publish for linux-x64 bundles its
+  # for any RuntimeIdentifier != win-x64), once per architecture. Runs on plain ubuntu-latest, not
+  # the pinned older base build_linux_bundle uses below - a self-contained .NET publish bundles its
   # own portable runtime, unlike the native Rust/GTK build, which needs the oldest-supported base
-  # to avoid raising the binary's minimum glibc requirement.
+  # to avoid raising the binary's minimum glibc requirement. The arm64 publish is cross-compiled
+  # from this x64 runner: unlike osx-arm64 (published on a Mac so the apphost gets signed), a
+  # linux-arm64 publish needs nothing from an arm64 host.
   build_dotnet_libs_linux:
+    name: build_dotnet_libs_linux (${{ matrix.arch }})
     runs-on: ubuntu-latest
     needs: [fetch_previous_version, validate_version]
     timeout-minutes: 15
@@ -355,7 +358,7 @@ jobs:
         # reproduced here for the Linux ELF equivalent - but there's no reason to leave this
         # artifact on the one publish mode already proven to trip AV heuristics on the other
         # platform when matching costs nothing (SteamUtility.csproj's RemoveDiagnosticOnlyPublishFiles
-        # target already handles multi-file cleanup for either RID).
+        # target already handles multi-file cleanup for any RID).
         run: |
           set -euo pipefail
           dotnet publish ./libs/SteamUtility/SteamUtility.csproj -c Release -r linux-${{ matrix.arch }} --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=true -p:DebugType=none -o ./src-tauri/libs/
@@ -616,12 +619,16 @@ jobs:
         with:
           name: dotnet-libs
 
-  # Builds the Linux AppImage/deb/rpm bundle and uploads it as an artifact for `publish` to attach
-  # to the same GitHub release build_windows_bundle's output goes into. Deliberately independent of
-  # build_windows_bundle (needs only build_dotnet_libs_linux/prepare) so both platform builds run
-  # concurrently instead of one waiting on the other - neither platform job touches git/the GitHub
-  # release directly anymore; that's all consolidated into `publish`, which only runs once both
-  # platforms are confirmed green.
+  # Builds the Linux AppImage/deb/rpm bundle, once per architecture (x64 and arm64), and uploads
+  # each as an artifact for `publish` to attach to the same GitHub release build_windows_bundle's
+  # output goes into. Deliberately independent of build_windows_bundle (needs only
+  # build_dotnet_libs_linux/prepare) so the platform builds run concurrently instead of one waiting
+  # on the other - no platform job touches git/the GitHub release directly; that's all consolidated
+  # into `publish`, which only runs once every platform build is confirmed green.
+  #
+  # Each architecture builds natively on its own runner (ubuntu-22.04 / ubuntu-22.04-arm) rather
+  # than cross-compiling: the Rust/GTK build links against the host's system libraries, and
+  # linuxdeploy bundles the host's own libraries into the AppImage.
   #
   # runs-on: ubuntu-22.04, NOT ubuntu-latest and NOT a `container:` image - a pinned, specific-version
   # GitHub-hosted runner is the oldest still-current base with WebKitGTK 4.1 available directly from
@@ -630,9 +637,13 @@ jobs:
   # on anything older). A real VM/native runner also sidesteps the FUSE-in-a-container problems the
   # AppImage tooling (linuxdeploy) is known to hit under Docker.
   build_linux_bundle:
+    name: build_linux_bundle (${{ matrix.arch }})
     needs: [build_dotnet_libs_linux, prepare]
     timeout-minutes: 30
     strategy:
+      # One architecture failing (e.g. a snapshot.ubuntu.com hiccup below) shouldn't cancel the
+      # other mid-build - `publish` still requires both either way.
+      fail-fast: false
       matrix:
         include:
           - arch: x64
@@ -676,7 +687,9 @@ jobs:
         # the source line below. Both `-dev` packages also hard-depend on a matching-version
         # `gir1.2-*` introspection package that apt won't auto-resolve on its own, so those are
         # requested explicitly too. The snapshot source is removed again immediately after use so
-        # it can't affect any other package installed later in this job.
+        # it can't affect any other package installed later in this job. The same source line works
+        # on the arm64 runner: unlike the live archive (arm64 lives on ports.ubuntu.com), the
+        # snapshot service serves every architecture from this one URL.
         #
         # snapshot.ubuntu.com has been observed intermittently 500ing on individual index/pool
         # fetches (confirmed twice in a row on 2026-07-23/24, from two different backend IPs -
@@ -831,6 +844,8 @@ jobs:
         run: chmod +x src-tauri/libs/SteamUtility
 
       - name: Build and package Tauri app
+        # tauri.conf.json's bundle.targets: "all" produces AppImage + deb + rpm automatically once
+        # running on a Linux host - no separate per-format build invocation needed.
         run: |
           set -euo pipefail
           export NEXT_TELEMETRY_DISABLED=1

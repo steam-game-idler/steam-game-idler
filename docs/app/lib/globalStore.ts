@@ -29,6 +29,16 @@ interface globalStore {
   setLinuxRpmUrl: (value: string | ((prev: string) => string)) => void
   linuxAppImageUrl: string
   setLinuxAppImageUrl: (value: string | ((prev: string) => string)) => void
+  // The ARM64 (aarch64) builds of the same three Linux formats - '' until a release that ships
+  // them is fetched. Never the primary Linux download: a browser can't reliably tell an ARM64
+  // Linux machine apart (Chrome reports `Linux x86_64` on every Linux), so they're only offered as
+  // explicit "On ARM64?" links next to the x86-64 ones.
+  linuxArm64DebUrl: string
+  setLinuxArm64DebUrl: (value: string | ((prev: string) => string)) => void
+  linuxArm64RpmUrl: string
+  setLinuxArm64RpmUrl: (value: string | ((prev: string) => string)) => void
+  linuxArm64AppImageUrl: string
+  setLinuxArm64AppImageUrl: (value: string | ((prev: string) => string)) => void
   // The Windows portable zip - offered as a secondary link alongside the primary NSIS installer,
   // same pattern as .rpm/AppImage alongside the primary .deb. Defaults to '' until the release
   // asset is fetched (see StoreLoader.tsx).
@@ -120,6 +130,22 @@ export const useGlobalStore = create<globalStore>(set => ({
   setLinuxAppImageUrl: value =>
     set(state => ({
       linuxAppImageUrl: typeof value === 'function' ? value(state.linuxAppImageUrl) : value,
+    })),
+  linuxArm64DebUrl: '',
+  setLinuxArm64DebUrl: value =>
+    set(state => ({
+      linuxArm64DebUrl: typeof value === 'function' ? value(state.linuxArm64DebUrl) : value,
+    })),
+  linuxArm64RpmUrl: '',
+  setLinuxArm64RpmUrl: value =>
+    set(state => ({
+      linuxArm64RpmUrl: typeof value === 'function' ? value(state.linuxArm64RpmUrl) : value,
+    })),
+  linuxArm64AppImageUrl: '',
+  setLinuxArm64AppImageUrl: value =>
+    set(state => ({
+      linuxArm64AppImageUrl:
+        typeof value === 'function' ? value(state.linuxArm64AppImageUrl) : value,
     })),
   windowsPortableUrl: '',
   setWindowsPortableUrl: value =>

@@ -160,10 +160,10 @@ fn macos_bundle_location() -> MacosBundleLocation {
     }
 }
 
-/// Logs the runtime details a platform-specific report needs, once at startup. Linux: which
-/// WebKitGTK the app ended up on and why (the first thing to check for a performance/rendering
-/// report). macOS: the OS version and where the bundle runs from, since a copy run from the DMG or
-/// a translocated copy silently never updates. No-op on Windows.
+/// Logs the runtime details a platform-specific report needs, once at startup. Linux: the CPU
+/// architecture, and which WebKitGTK the app ended up on and why (the first thing to check for a
+/// performance/rendering report). macOS: the OS version and where the bundle runs from, since a
+/// copy run from the DMG or a translocated copy silently never updates. No-op on Windows.
 pub fn log_runtime_environment() {
     #[cfg(target_os = "macos")]
     {
@@ -190,7 +190,9 @@ pub fn log_runtime_environment() {
         } else {
             "system package"
         };
+        // Linux ships both x86_64 and aarch64 builds, so record which one this report came from
         tracing::info!(
+            arch = std::env::consts::ARCH,
             webkit = %format!("{major}.{minor}"),
             mode,
             reduced_motion = needs_reduced_motion(),
