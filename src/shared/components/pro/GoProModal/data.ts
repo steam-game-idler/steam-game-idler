@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { CardDef, ComparisonRowDef } from './types'
+import type { CardDef, ComparisonRowDef, FeatureInfoDef } from './types'
 import { FaDiscord } from 'react-icons/fa6'
 import {
   TbAd,
@@ -94,6 +94,53 @@ export function getFeatureCards(t: TFunction) {
       learnMoreUrl: `${PRO_DOCS_URL}#sell-duplicate-items`,
     },
   ] satisfies CardDef[]
+}
+
+// Every feature without an image card in `getFeatureCards`, in `getComparisonRows` order. A new
+// feature belongs in one of the two, or the modal's feature cards won't show it.
+export function getMoreFeatureCards(t: TFunction) {
+  return [
+    {
+      title: t('proMode.cards.customBackground.title'),
+      description: t('proMode.cards.customBackground.description'),
+      learnMoreUrl: `${PRO_DOCS_URL}#custom-background-image`,
+    },
+    {
+      title: t('proMode.cards.customFont.title'),
+      description: t('proMode.cards.customFont.description'),
+      learnMoreUrl: `${PRO_DOCS_URL}#custom-fonts`,
+    },
+    {
+      title: t('proMode.tier.casual.discordRole'),
+      description: t('proMode.cards.discordRole.description'),
+      learnMoreUrl: `${PRO_DOCS_URL}#unique-discord-chat-role`,
+    },
+    {
+      title: t('proMode.cards.credentials.title'),
+      description: t('proMode.cards.credentials.description'),
+      learnMoreUrl: `${PRO_DOCS_URL}#automatic-steam-credentials-retrieval`,
+    },
+    {
+      title: t('proMode.tier.gamer.autoIdleRotation'),
+      description: t('proMode.cards.autoIdleRotation.description'),
+      learnMoreUrl: `${PRO_DOCS_URL}#auto-idle-rotation`,
+    },
+    {
+      title: t('proMode.tier.gamer.craftAll'),
+      description: t('proMode.cards.craftAll.description'),
+      learnMoreUrl: `${PRO_DOCS_URL}#craft-all-badges`,
+    },
+    {
+      title: t('proMode.tier.gamer.importTimings'),
+      description: t('proMode.cards.importTimings.description'),
+      learnMoreUrl: `${PRO_DOCS_URL}#import-achievement-unlock-timings`,
+    },
+    {
+      title: t('proMode.cards.customPresence.title'),
+      description: t('dashboard.settings.general.customIdleStatus.description'),
+      learnMoreUrl: `${PRO_DOCS_URL}#custom-online-status`,
+    },
+  ] satisfies FeatureInfoDef[]
 }
 
 export function getComparisonRows(t: TFunction) {

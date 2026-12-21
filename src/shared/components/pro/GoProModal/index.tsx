@@ -26,8 +26,9 @@ import {
   ShootingStar,
   STARFIELD_BACKGROUND,
 } from './BackgroundEffects'
+import { BasicFeatureCard } from './BasicFeatureCard'
 import { ComparisonTable } from './ComparisonTable'
-import { getComparisonRows, getFaqItems, getFeatureCards } from './data'
+import { getComparisonRows, getFaqItems, getFeatureCards, getMoreFeatureCards } from './data'
 import { FeatureCard } from './FeatureCard'
 import { SectionHeading } from './SectionHeading'
 import { TierCard } from './TierCard'
@@ -66,7 +67,6 @@ export const GoProModal = () => {
   const forceReducedMotion = usePlatformStore(state => state.forceReducedMotion) === true
 
   const tierRef = useRef<HTMLDivElement>(null)
-  const compareRef = useRef<HTMLDivElement>(null)
   const hasFetchedPriceData = useRef(false)
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null)
   const [priceData, setPriceData] = useState<PriceData>({
@@ -75,6 +75,7 @@ export const GoProModal = () => {
   })
 
   const cards = getFeatureCards(t)
+  const moreCards = getMoreFeatureCards(t)
   const faqItems = getFaqItems(t)
   const comparisonRows = getComparisonRows(t)
 
@@ -116,10 +117,6 @@ export const GoProModal = () => {
 
   const scrollToTiers = () => {
     tierRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  const scrollToCompare = () => {
-    compareRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
@@ -246,7 +243,7 @@ export const GoProModal = () => {
                   </div>
 
                   <div className='relative z-10 px-4 pb-8'>
-                    <SectionHeading label={t('proMode.section.topFeatures')} />
+                    <SectionHeading label={t('proMode.section.features')} />
 
                     {/* Fixed `grid-cols-[repeat(3,18.75rem)]` (948px, 3x 300px cards) never fit
                         under the ~1420px+ window width it implicitly assumed - `justify-center`
@@ -255,7 +252,7 @@ export const GoProModal = () => {
                         capped `max-w-237` (948px = 3x18.75rem+2x1.5rem gap) instead: 2-up below
                         `lg`, 3-up (each column naturally settling back to 300px at the cap) at
                         `lg`+, and centered via `mx-auto` at every width in between. */}
-                    <div className='mx-auto mb-3 grid w-full max-w-237 grid-cols-2 gap-6 lg:grid-cols-3'>
+                    <div className='mx-auto grid w-full max-w-237 grid-cols-2 gap-6 lg:grid-cols-3'>
                       {cards.map((card, i) => (
                         <FeatureCard
                           card={card}
@@ -269,15 +266,15 @@ export const GoProModal = () => {
                       ))}
                     </div>
 
-                    <div className='flex w-full justify-center'>
-                      <button
-                        className='mt-3 flex cursor-pointer items-center gap-2.5 rounded-full bg-white px-7 py-3 font-black uppercase text-black duration-150 hover:scale-[1.02]'
-                        type='button'
-                        onClick={scrollToCompare}
-                      >
-                        {t('proMode.section.seeAllFeatures')}
-                        <FaArrowDown className='h-3 w-3' />
-                      </button>
+                    <div className='mx-auto mt-6 grid w-full max-w-237 grid-cols-2 gap-6 lg:grid-cols-4'>
+                      {/* The image card the 2-up grid above drops, listed here at that width */}
+                      <BasicFeatureCard
+                        card={cards[cards.length - 1]}
+                        className='col-span-2 lg:hidden'
+                      />
+                      {moreCards.map(card => (
+                        <BasicFeatureCard card={card} key={card.title} />
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -350,7 +347,7 @@ export const GoProModal = () => {
                 </div>
               </div>
 
-              <div className='px-4 pb-8' ref={compareRef}>
+              <div className='px-4 pb-8'>
                 <SectionHeading label={t('proMode.section.comparePlans')} />
                 <ComparisonTable priceData={priceData} rows={comparisonRows} />
               </div>

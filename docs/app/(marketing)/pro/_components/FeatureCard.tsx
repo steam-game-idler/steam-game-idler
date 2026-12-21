@@ -1,5 +1,6 @@
 import type { Feature } from '@/app/(marketing)/pro/_components/data'
 import Image from 'next/image'
+import LearnMoreLink from '@/app/(marketing)/pro/_components/LearnMoreLink'
 
 interface FeatureCardProps {
   feature: Feature
@@ -21,6 +22,8 @@ export default function FeatureCard({ feature: f, className = '' }: FeatureCardP
       >
         <p className='text-xl font-black mb-1.5'>{f.title}</p>
         <p className='text-sm font-semibold leading-relaxed flex-1'>{f.description}</p>
+
+        <LearnMoreLink feature={f} className='bg-black/30 backdrop-blur-sm hover:bg-black/50' />
       </div>
     </div>
   )

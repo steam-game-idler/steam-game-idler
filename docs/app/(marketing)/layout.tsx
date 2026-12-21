@@ -110,7 +110,13 @@ const schemaData = [
 
 export default function Layout({ children }: LayoutProps) {
   return (
-    <html lang='en' className={`${geist.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html
+      lang='en'
+      // Lets Next turn off a page's smooth scrolling (/pro has it) while changing routes
+      data-scroll-behavior='smooth'
+      className={`${geist.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <link rel='preconnect' href='https://cdn-steamgameidler.com' />
         <link rel='preconnect' href='https://www.googletagmanager.com' />
