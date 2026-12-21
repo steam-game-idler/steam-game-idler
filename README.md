@@ -58,22 +58,25 @@ Refer to the **[documentation](https://steamgameidler.com/docs/)** for a detaile
   * **[Unlock multiple games](https://steamgameidler.com/docs/settings/achievement-unlocker#run-multiple-games-at-once)**: Run up to 32 games at the same time
   * **[Idle while unlocking](https://steamgameidler.com/docs/settings/achievement-unlocker#idle-while-unlocking)**: Automatically idle a game for playtime while its achievements unlock
 * **[Achievement Manager](https://steamgameidler.com/docs/features/achievement-manager)**: Manually unlock or lock any achievement for any game
-  * **[Full stats editor](https://steamgameidler.com/docs/features/achievement-manager#statistics)**: View and edit a game's numeric statistics, not just its achievements
-  * **[Special flags handling](https://steamgameidler.com/docs/features/achievement-manager/special-flags)**: Clearly see which achievements or stats are Protected, IncrementOnly, or Hidden and can't be freely changed
-  * **[Bulk management](https://steamgameidler.com/docs/features/achievement-manager#achievements)**: Set a mix of unlocks and locks across multiple achievements, then apply them all in one go
-* **[Inventory Manager](https://steamgameidler.com/docs/features/inventory-manager)**: Easily sell your inventory items on the Steam marketplace
+  * **[Full stats editor](https://steamgameidler.com/docs/features/achievement-manager#edit-game-statistics)**: View and edit a game's numeric statistics, not just its achievements
+  * **[Special flags handling](https://steamgameidler.com/docs/features/achievement-manager/special-flags)**: Clearly see which achievements or stats are Protected, IncrementOnly, or Hidden
+  * **[Bulk management](https://steamgameidler.com/docs/features/achievement-manager#how-to-unlock-or-lock-steam-achievements)**: Set a mix of unlocks and locks across multiple achievements, then apply them all in one go
+* **[Inventory Manager](https://steamgameidler.com/docs/features/inventory-manager)**: Sell your inventory items on the Steam marketplace and craft badges
   * **[Sell duplicates](https://steamgameidler.com/docs/features/inventory-manager)**: One click lists every duplicate item in your inventory, leaving one copy behind
   * **[Auto-pricing](https://steamgameidler.com/docs/features/inventory-manager/pricing-details)**: Automatically prices items from live highest buy or lowest sell order data, with min/max guardrails
   * **[Bulk-remove listings](https://steamgameidler.com/docs/features/inventory-manager#removing-listings)**: Cancel every active market listing in one go
   * **[Fee-aware pricing](https://steamgameidler.com/docs/features/inventory-manager/marketplace-fees)**: Listing prices automatically account for Steam's marketplace fees
+  * **[Badge crafting](https://steamgameidler.com/docs/features/inventory-manager/badge-crafting)**: Craft badges from your complete card sets, one at a time or all at once
 * **[Playtime Booster](https://steamgameidler.com/docs/features/playtime-booster)**: Increase a game's total playtime by idling it manually
-* **[Automatic Idler](https://steamgameidler.com/docs/features/auto-idler)**: Automatically idle chosen games when SGI is launched
-* **[Task Scheduling](https://steamgameidler.com/docs/features/task-scheduling)**: When one feature finishes, automatically start another one
+* **[Automatic Idler](https://steamgameidler.com/docs/features/auto-idle)**: Automatically idle chosen games when SGI is launched
+  * **[Rotate games](https://steamgameidler.com/docs/settings/auto-idle#rotate-games)**: Swap in the next batch of queued games on a schedule, so queues over 32 games all get a turn
+* **[Task Scheduling](https://steamgameidler.com/docs/settings/card-farming#start-another-task-when-done)**: When one feature finishes, automatically start another one
 * **[Free Game Alerts](https://steamgameidler.com/docs/features/free-games)**: Get notified when there are free Steam games to claim
   * **[Auto-redeem](https://steamgameidler.com/docs/features/free-games#automated-redemption)**: Automatically claim free games for any signed-in account
 * **[Favorites](https://steamgameidler.com/docs/features/favorites)**: Save your favorite games for quick access
 * **[Manually Add Games](https://steamgameidler.com/docs/features/manual-add)**: Add any games you own that have since been removed from the Steam store
 * **[Customization](https://steamgameidler.com/docs/settings/customization)**: Customize the app with 25 built-in themes, 10+ unique fonts, and custom background images
+* **[Steam Status](https://steamgameidler.com/docs/settings/general#online-status-steam-sign-in-only)**: Control what your friends see while you're signed in with Steam Sign-in
   * **[Custom idling status](https://steamgameidler.com/docs/settings/general#custom-status-while-idling-steam-sign-in-only--pro-gamer-tier)**: Replace the default "Playing game" status with your own custom text while idling
   * **[Per-account online status](https://steamgameidler.com/docs/settings/general#online-status-steam-sign-in-only)**: Set your Steam status to Online, Away, Invisible, and more, per account
 * **[Multiple Sign-In Methods](https://steamgameidler.com/docs/get-started/how-to-sign-in)**: Choose exactly how you want to sign in
