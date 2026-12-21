@@ -91,8 +91,9 @@ const Cell = ({
 // owned here (not by the caller) since, unlike AchievementOrderOverlay/AchievementOrderList, nothing
 // else outside this component needs to observe the drag.
 //
-// FavoritesListGrid/CardFarmingListGrid/AutoIdleListGrid keep the old non-virtualized shape - none
-// of them has a bulk-add entry point (yet), so their queues stay genuinely small/bounded.
+// FavoritesListGrid/CardFarmingListGrid keep the old non-virtualized shape - neither has a bulk-add
+// entry point (yet), so their lists stay genuinely small/bounded. AutoIdleListGrid got "Add all"
+// too and is virtualized the same way.
 export const AchievementUnlockerListGrid = ({
   queue,
   pendingAppIds,

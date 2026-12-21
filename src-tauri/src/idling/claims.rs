@@ -6,6 +6,14 @@
 //! every other owner's games. Each owner registers its own claim by name; the set actually
 //! announced is always the union of every live claim.
 //!
+//! **Fixed slot priority**: the union is cut to 32 games (Steam's per-connection limit), and which
+//! games survive that cut is decided by [`OWNER_PRIORITY`] (manual, then card farming, then the
+//! achievement unlocker, then auto-idle), with each owner's own games kept in the order it claimed
+//! them. Before this was ordered, both levels were `HashMap`s, so once the owners together claimed
+//! more than 32 games an arbitrary game was dropped - which could be card farming's own game,
+//! leaving it reporting "farming" with nothing idling. Auto-idle comes last because it's the only
+//! owner that can fill all 32 slots by itself and the only one with nothing to lose by waiting.
+//!
 //! **Account-scoped**: claims are nested under the resolved SteamID64 they belong to, not a single
 //! flat map shared by the whole app - otherwise one account's achievement-unlocker claim could get
 //! unioned into a *different* account's announce, corrupting both accounts' idling state. The
@@ -20,7 +28,7 @@
 //! unconditionally, which is correct for today's single-account frontend but will need a
 //! genuinely per-account variant once multiple accounts can be signed in concurrently.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use tauri::{AppHandle, State};
 use tokio::sync::Mutex;
@@ -40,7 +48,21 @@ pub const OWNER_ACHIEVEMENT_UNLOCKER: &str = "achievement_unlocker";
 /// The card-farming automation cycle.
 pub const OWNER_CARD_FARMING: &str = "card_farming";
 
-type OwnerClaims = HashMap<&'static str, HashMap<u32, String>>;
+/// Which owner's games win the 32 slots when the owners together claim more than that - see this
+/// module's doc comment. Matches the Idling page's own grouping precedence
+/// (`src/features/idling/utils/groupIdlingGames.ts`), so a game is always listed under the owner
+/// that actually got it a slot. An owner missing from this list sorts after every listed one.
+const OWNER_PRIORITY: [&str; 4] = [
+    OWNER_MANUAL,
+    OWNER_CARD_FARMING,
+    OWNER_ACHIEVEMENT_UNLOCKER,
+    OWNER_AUTO_IDLE,
+];
+
+/// One owner's claimed games, in the order it claimed them (deduped by `app_id`). A `Vec`, not a
+/// map, so the 32-game cut in [`union_targets`] is deterministic - see this module's doc comment.
+type OwnerTargets = Vec<IdleTarget>;
+type OwnerClaims = HashMap<&'static str, OwnerTargets>;
 
 pub struct IdleClaimsRegistry {
     /// resolved SteamID64 -> owner -> {app_id: name}. A missing/empty owner entry means that
@@ -89,10 +111,7 @@ impl IdleClaimsRegistry {
         if targets.is_empty() {
             account_claims.remove(owner);
         } else {
-            account_claims.insert(
-                owner,
-                targets.into_iter().map(|t| (t.app_id, t.name)).collect(),
-            );
+            account_claims.insert(owner, dedup_targets(targets));
         }
         let union = union_targets(account_claims);
         drop(claims);
@@ -128,7 +147,7 @@ impl IdleClaimsRegistry {
         let mut claims = self.claims.lock().await;
         let account_claims = claims.entry(steam_id.clone()).or_default();
         for owner_claims in account_claims.values_mut() {
-            owner_claims.remove(&app_id);
+            owner_claims.retain(|t| t.app_id != app_id);
         }
         account_claims.retain(|_, owner_claims| !owner_claims.is_empty());
         let union = union_targets(account_claims);
@@ -165,7 +184,7 @@ impl IdleClaimsRegistry {
         let mut claims = self.claims.lock().await;
         let account_claims = claims.entry(steam_id.clone()).or_default();
         if let Some(owner_claims) = account_claims.get_mut(owner) {
-            owner_claims.remove(&app_id);
+            owner_claims.retain(|t| t.app_id != app_id);
             if owner_claims.is_empty() {
                 account_claims.remove(owner);
             }
@@ -176,7 +195,7 @@ impl IdleClaimsRegistry {
             steam_id,
             owner,
             app_id,
-            "idling: released app id from one owner (max idle time reached)"
+            "idling: released app id from one owner"
         );
 
         apply_idle_targets(
@@ -263,15 +282,15 @@ impl IdleClaimsRegistry {
         self.claims.lock().await.clear();
     }
 
-    /// The current full `{app_id: name}` membership of one owner's claim *for `account`* - used by
+    /// The current full membership of one owner's claim *for `account`*, in claim order - used by
     /// `toggle_manual_idle` to preserve the names of every other game already in the `"manual"`
-    /// claim when adding one more.
+    /// claim when adding one more, and by auto-idle to tell which games a rotation adds/removes.
     pub async fn owner_claim(
         &self,
         agent_manager: &AgentManager,
         account: &GamesAccount,
         owner: &str,
-    ) -> AppResult<HashMap<u32, String>> {
+    ) -> AppResult<Vec<IdleTarget>> {
         let steam_id = resolve_steam_id(account, agent_manager).await?;
         Ok(self
             .claims
@@ -301,7 +320,7 @@ impl IdleClaimsRegistry {
             .is_some_and(|account_claims| {
                 account_claims
                     .values()
-                    .any(|owner_claims| owner_claims.contains_key(&app_id))
+                    .any(|owner_claims| owner_claims.iter().any(|t| t.app_id == app_id))
             }))
     }
 
@@ -320,6 +339,11 @@ impl IdleClaimsRegistry {
     /// skipped rather than panicking - can't happen in practice since a nonempty claim only ever
     /// exists after [`Self::replace_owner_claim`] already recorded it, but the poll loop still
     /// shouldn't crash the whole app on that invariant if it's ever wrong.
+    ///
+    /// **Only returns games that made the 32-game cut** (see [`union_targets`]), not every game the
+    /// owner claimed. A claimed game that lost its slot to a higher-priority owner isn't idling, so
+    /// the poll loop must not count playtime for it - otherwise it could judge a game that never ran
+    /// as over its cap and stop it (or, for auto-idle, drop it from the queue).
     pub async fn active_claims_for_owner(
         &self,
         owner: &str,
@@ -334,13 +358,42 @@ impl IdleClaimsRegistry {
                     return None;
                 }
                 let account = accounts.get(steam_id)?.clone();
-                Some((
-                    account,
-                    steam_id.clone(),
-                    owner_claims.keys().copied().collect(),
-                ))
+                let announced: HashSet<u32> = union_targets(account_claims)
+                    .into_iter()
+                    .map(|t| t.app_id)
+                    .collect();
+                let app_ids: Vec<u32> = owner_claims
+                    .iter()
+                    .map(|t| t.app_id)
+                    .filter(|app_id| announced.contains(app_id))
+                    .collect();
+                if app_ids.is_empty() {
+                    return None;
+                }
+                Some((account, steam_id.clone(), app_ids))
             })
             .collect()
+    }
+
+    /// Every game the owners *other than* `owner` currently claim for an already-resolved
+    /// `steam_id` - the slots already spoken for before `owner` gets any. Auto-idle (the
+    /// lowest-priority owner, see [`OWNER_PRIORITY`]) is the only caller: it fills only the slots
+    /// left over instead of claiming games that would just be cut, so its rotation knows exactly
+    /// which games actually got to run. A game in this set that's also in auto-idle's batch costs
+    /// no extra slot, which is why this returns the ids rather than just a count.
+    pub async fn app_ids_claimed_by_others(&self, steam_id: &str, owner: &str) -> HashSet<u32> {
+        self.claims
+            .lock()
+            .await
+            .get(steam_id)
+            .map(|account_claims| {
+                account_claims
+                    .iter()
+                    .filter(|(other, _)| **other != owner)
+                    .flat_map(|(_, targets)| targets.iter().map(|t| t.app_id))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Every owner's current set of claimed app ids *for `account`*, owners with an empty claim
@@ -362,22 +415,96 @@ impl IdleClaimsRegistry {
                 account_claims
                     .iter()
                     .filter(|(_, apps)| !apps.is_empty())
-                    .map(|(owner, apps)| (owner.to_string(), apps.keys().copied().collect()))
+                    .map(|(owner, apps)| {
+                        (owner.to_string(), apps.iter().map(|t| t.app_id).collect())
+                    })
                     .collect()
             })
             .unwrap_or_default())
     }
 }
 
-/// Dedups by `app_id` (first-seen owner wins the name) and caps at
-/// [`super::MAX_CONCURRENT_GAMES`] via the existing [`cap_targets`] - operates on one account's
-/// own owner claims only, never the whole registry.
+/// Dedups `targets` by `app_id`, keeping the first occurrence and the original order.
+fn dedup_targets(targets: Vec<IdleTarget>) -> OwnerTargets {
+    let mut seen = HashSet::new();
+    targets
+        .into_iter()
+        .filter(|t| seen.insert(t.app_id))
+        .collect()
+}
+
+/// Where `owner` sorts in [`OWNER_PRIORITY`] - unknown owners sort last.
+fn owner_rank(owner: &str) -> usize {
+    OWNER_PRIORITY
+        .iter()
+        .position(|o| *o == owner)
+        .unwrap_or(OWNER_PRIORITY.len())
+}
+
+/// Merges one account's owner claims in [`OWNER_PRIORITY`] order (each owner's games in claim
+/// order), dedups by `app_id` (the higher-priority owner keeps the name) and caps at
+/// [`super::MAX_CONCURRENT_GAMES`] via [`cap_targets`] - so the games that lose out when the
+/// owners together claim more than 32 are always the lowest-priority owner's last ones. Operates
+/// on one account's own claims only, never the whole registry.
 fn union_targets(account_claims: &OwnerClaims) -> Vec<IdleTarget> {
-    let merged = account_claims.values().flat_map(|owner_claims| {
-        owner_claims.iter().map(|(app_id, name)| IdleTarget {
-            app_id: *app_id,
-            name: name.clone(),
-        })
-    });
+    let mut owners: Vec<(&&'static str, &OwnerTargets)> = account_claims.iter().collect();
+    owners.sort_by_key(|(owner, _)| owner_rank(owner));
+    let merged = owners
+        .into_iter()
+        .flat_map(|(_, targets)| targets.iter().cloned());
     cap_targets(merged.collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn targets(app_ids: impl IntoIterator<Item = u32>) -> OwnerTargets {
+        app_ids
+            .into_iter()
+            .map(|app_id| IdleTarget {
+                app_id,
+                name: app_id.to_string(),
+            })
+            .collect()
+    }
+
+    fn ids(union: &[IdleTarget]) -> Vec<u32> {
+        union.iter().map(|t| t.app_id).collect()
+    }
+
+    #[test]
+    fn auto_idle_gives_up_slots_to_card_farming() {
+        let mut account_claims = OwnerClaims::new();
+        account_claims.insert(OWNER_AUTO_IDLE, targets(1..=32));
+        account_claims.insert(OWNER_CARD_FARMING, targets([500]));
+        let union = union_targets(&account_claims);
+        assert_eq!(union.len(), 32);
+        assert_eq!(union[0].app_id, 500);
+        // Auto-idle's last game is the one cut, not card farming's.
+        assert_eq!(ids(&union[1..]), (1..=31).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn owners_merge_in_priority_order() {
+        let mut account_claims = OwnerClaims::new();
+        account_claims.insert(OWNER_AUTO_IDLE, targets([4]));
+        account_claims.insert(OWNER_ACHIEVEMENT_UNLOCKER, targets([3]));
+        account_claims.insert(OWNER_CARD_FARMING, targets([2]));
+        account_claims.insert(OWNER_MANUAL, targets([1]));
+        assert_eq!(ids(&union_targets(&account_claims)), vec![1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn a_game_claimed_twice_counts_once() {
+        let mut account_claims = OwnerClaims::new();
+        account_claims.insert(OWNER_MANUAL, targets([7]));
+        account_claims.insert(OWNER_AUTO_IDLE, targets([7, 8]));
+        assert_eq!(ids(&union_targets(&account_claims)), vec![7, 8]);
+    }
+
+    #[test]
+    fn dedup_keeps_first_occurrence_and_order() {
+        assert_eq!(ids(&dedup_targets(targets([3, 1, 3, 2, 1]))), vec![3, 1, 2]);
+    }
 }

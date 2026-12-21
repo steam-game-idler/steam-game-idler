@@ -841,7 +841,7 @@ async fn run_scan_phase(
         .unwrap_or_default()
         .idle;
     // Best-effort playtime lookup for the max-playtime exclusion below - read once for the whole
-    // pass rather than per game, same reasoning as `auto_idle::commands::start_auto_idle_games`.
+    // pass rather than per game, same reasoning as `auto_idle::rotation`'s batch building.
     let playtime_by_app_id: Arc<HashMap<u32, u64>> = Arc::new(
         crate::games::commands::get_owned_games_cache(app_handle.clone(), steam_id.to_string())
             .unwrap_or_default()
@@ -1514,16 +1514,9 @@ fn maybe_start_next_task<'a>(
                 }
             }
             Some("autoIdle") => {
-                let agent_manager = app_handle.state::<AgentManager>();
-                let idling_manager = app_handle.state::<IdlingManager>();
-                let claims = app_handle.state::<idling::claims::IdleClaimsRegistry>();
-                let auto_stop = app_handle.state::<idling::auto_stop::IdleAutoStopRegistry>();
                 match auto_idle::commands::start_auto_idle_games(
                     app_handle.clone(),
-                    agent_manager,
-                    idling_manager,
-                    claims,
-                    auto_stop,
+                    app_handle.state::<auto_idle::rotation::AutoIdleRuntime>(),
                     account.clone(),
                 )
                 .await

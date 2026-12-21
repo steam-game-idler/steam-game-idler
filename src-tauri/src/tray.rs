@@ -322,6 +322,7 @@ async fn download_kill_and_install(
         app_handle.state(),
         app_handle.state(),
         app_handle.state(),
+        app_handle.state(),
     )
     .await
     {

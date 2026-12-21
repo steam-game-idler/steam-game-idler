@@ -1,14 +1,22 @@
 ﻿import type { IdleSetResult } from '@/features/idling/types'
 import type { AutoIdleEntry } from '../types'
+import { listen } from '@tauri-apps/api/event'
 import { useCallback, useEffect, useState } from 'react'
 import { readCachedList, useCachedListState } from '@/shared/hooks/useCachedListState'
-import { useSessionStore } from '@/shared/stores/sessionStore'
+import { useIdlingStore } from '@/shared/stores/idlingStore'
+import { getAccountKey, useSessionStore } from '@/shared/stores/sessionStore'
+import { useSettingsModalStore } from '@/shared/stores/settingsModalStore'
+import { logFrontendInfo } from '@/shared/utils/frontendLogging'
 import { onGameListChange } from '@/shared/utils/gameListsBus'
 import { invoke } from '@/shared/utils/invoke'
 
+// Matches src-tauri/src/auto_idle/rotation.rs's AUTO_IDLE_LIST_CHANGED_EVENT constant.
+const AUTO_IDLE_LIST_CHANGED_EVENT = 'auto-idle-list-changed'
+
 // Mirrors src/features/favorites/hooks/useFavorites.ts almost exactly - a page-scoped
-// fetch-on-mount, no `DashboardShell` sync hook, since this list only changes via clicks inside
-// this feature's own UI (same reasoning favorites' own hook already documents). The one addition
+// fetch-on-mount, no `DashboardShell` sync hook. Unlike favorites, the backend can also change this
+// list on its own (auto-idle drops a game once it reaches its max playtime), so this also re-reads
+// the list on AUTO_IDLE_LIST_CHANGED_EVENT while the page is open. The one addition
 // is `setEnabled` (a per-entry flag this list has that favorites doesn't) and `startNow` (the
 // manual "Start Now" trigger - the startup-on-launch trigger itself is a separate hook,
 // `useAutoIdleStartup`, mounted in `DashboardShell` instead of here).
@@ -22,6 +30,16 @@ export const useAutoIdleList = () => {
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [pendingAppIds, setPendingAppIds] = useState<Set<number>>(new Set())
   const [isStarting, setIsStarting] = useState(false)
+  const [isStopping, setIsStopping] = useState(false)
+  // Stored with its account so an account switch never shows the previous account's state
+  const [runState, setRunState] = useState<{ key: string; isRunning: boolean } | null>(null)
+  const accountKey = account ? getAccountKey(account) : null
+  const autoIdleClaim = useIdlingStore(state => state.claimsByOwner.auto_idle)
+  const isSettingsOpen = useSettingsModalStore(state => state.isOpen)
+  const isRunning =
+    runState !== null && runState.key === accountKey
+      ? runState.isRunning
+      : (autoIdleClaim?.length ?? 0) > 0
 
   useEffect(() => {
     if (!account) {
@@ -61,6 +79,26 @@ export const useAutoIdleList = () => {
   // needing a remount. See gameListsBus.ts's own doc comment.
   useEffect(() => onGameListChange('autoIdleList', setGames), [setGames])
 
+  // Re-read on any account's event rather than matching its `steamId` payload - the frontend
+  // account doesn't carry a resolved SteamID64, and a re-read is cheap.
+  useEffect(() => {
+    if (!account) return
+    let cancelled = false
+    const unlisten = listen(AUTO_IDLE_LIST_CHANGED_EVENT, () => {
+      invoke<AutoIdleEntry[]>('get_auto_idle_list', { account })
+        .then(result => {
+          if (!cancelled) setGames(result)
+        })
+        .catch(error => {
+          console.error('Error in (get_auto_idle_list):', error)
+        })
+    })
+    return () => {
+      cancelled = true
+      unlisten.then(fn => fn())
+    }
+  }, [account, setGames])
+
   const addGame = useCallback(
     async (game: AutoIdleEntry) => {
       if (!account) return
@@ -68,6 +106,26 @@ export const useAutoIdleList = () => {
         setGames(await invoke<AutoIdleEntry[]>('add_to_auto_idle_list', { account, game }))
       } catch (error) {
         console.error('Error in (add_to_auto_idle_list):', error)
+        setErrorCode(String(error))
+      }
+    },
+    [account, setGames],
+  )
+
+  // Backs the "Add all" button - one backend call for the whole batch, which also leaves out games
+  // already past their max playtime (see add_many_to_auto_idle_list).
+  const addGames = useCallback(
+    async (newGames: AutoIdleEntry[]) => {
+      if (!account || newGames.length === 0) return
+      try {
+        setGames(
+          await invoke<AutoIdleEntry[]>('add_many_to_auto_idle_list', { account, games: newGames }),
+        )
+        logFrontendInfo('useAutoIdleList', 'added games to the auto-idle queue', {
+          requested: newGames.length,
+        })
+      } catch (error) {
+        console.error('Error in (add_many_to_auto_idle_list):', error)
         setErrorCode(String(error))
       }
     },
@@ -156,6 +214,24 @@ export const useAutoIdleList = () => {
     [games, addGame, removeGame],
   )
 
+  // The backend decides whether auto-idle is running, not the claimed games alone: while rotating
+  // it can be running with nothing idling (see AutoIdleRuntime::is_running).
+  const refreshRunning = useCallback(async () => {
+    if (!account) return
+    try {
+      const running = await invoke<boolean>('get_auto_idle_running', { account })
+      setRunState({ key: getAccountKey(account), isRunning: running })
+    } catch (error) {
+      console.error('Error in (get_auto_idle_running):', error)
+    }
+  }, [account])
+
+  // Re-read whenever auto-idle's games change (a start, stop or rotation from anywhere in the app)
+  // or the Settings modal opens/closes, since turning rotation on or off can change the answer.
+  useEffect(() => {
+    refreshRunning()
+  }, [refreshRunning, autoIdleClaim, isSettingsOpen])
+
   const startNow = useCallback(async () => {
     if (!account) return null
     setIsStarting(true)
@@ -167,21 +243,43 @@ export const useAutoIdleList = () => {
       setErrorCode(String(error))
       return null
     } finally {
+      await refreshRunning()
       setIsStarting(false)
     }
-  }, [account])
+  }, [account, refreshRunning])
+
+  // Same command as the Idling page's per-section Stop - only auto-idle's own games are released.
+  const stop = useCallback(async () => {
+    if (!account) return
+    setIsStopping(true)
+    setErrorCode(null)
+    try {
+      await invoke<IdleSetResult>('stop_owner_idling', { account, owner: 'auto_idle' })
+      logFrontendInfo('useAutoIdleList', 'user stopped auto-idle')
+    } catch (error) {
+      console.error('Error in (stop_owner_idling):', error)
+      setErrorCode(String(error))
+    } finally {
+      await refreshRunning()
+      setIsStopping(false)
+    }
+  }, [account, refreshRunning])
 
   return {
     games,
     isLoading,
     errorCode,
     pendingAppIds,
+    isRunning,
     isStarting,
+    isStopping,
     addGame,
+    addGames,
     removeGame,
     reorder,
     setEnabled,
     toggleQueued,
     startNow,
+    stop,
   }
 }

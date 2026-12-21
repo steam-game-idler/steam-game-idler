@@ -281,7 +281,8 @@
         "craftAll": "Craft All Badges At Once",
         "importTimings": "Import Achievement Unlock Timings",
         "multipleUnlockerGames": "Unlock 32 Games At Once",
-        "multiAccount": "10 Concurrent Accounts"
+        "multiAccount": "10 Concurrent Accounts",
+        "autoIdleRotation": "Rotate Automatic Idler Games"
       }
     },
     "faq": {
@@ -917,7 +918,19 @@
       "errors": {
         "title": "Couldn't update automatic idler",
         "cacheIoFailed": "Couldn't read or write the automatic idler queue.",
-        "generic": "Something went wrong updating automatic idler. Please try again. ({{code}})"
+        "generic": "Something went wrong updating automatic idler. Please try again. ({{code}})",
+        "settingsIoFailed": "Couldn't read or write the automatic idler settings."
+      },
+      "settings": {
+        "rotation": {
+          "title": "Rotate games",
+          "description": "If your queue has more than 32 games, swap in different games on this schedule so every game gets a turn.",
+          "never": "Never",
+          "minutes_one": "{{count}} minute",
+          "minutes_other": "{{count}} minutes",
+          "hours_one": "{{count}} hour",
+          "hours_other": "{{count}} hours"
+        }
       }
     },
     "inventoryManager": {

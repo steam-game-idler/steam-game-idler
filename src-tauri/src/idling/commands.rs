@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::error::{AppError, AppResult};
 use crate::games::{
@@ -175,14 +175,10 @@ pub async fn toggle_manual_idle(
         return Err(AppError::MaxPlaytimeCapReached);
     }
 
-    let mut owner_claim = claims
+    let mut targets = claims
         .owner_claim(&agent_manager, &account, OWNER_MANUAL)
         .await?;
-    owner_claim.insert(app_id, name);
-    let targets = owner_claim
-        .into_iter()
-        .map(|(app_id, name)| IdleTarget { app_id, name })
-        .collect();
+    targets.push(IdleTarget { app_id, name });
     let result = claims
         .replace_owner_claim(
             &app_handle,
@@ -290,6 +286,12 @@ pub async fn stop_all_idling(
     if let Err(e) = unlocker_manager.stop(&steam_id).await {
         tracing::warn!(steam_id, error = %e.code(), "stop_all_idling: failed to stop achievement unlocker session");
     }
+    // Auto-idle has no session loop to stop unless it's rotating, but its run state still has to
+    // end here, or the rotation loop would claim a new batch at its next interval.
+    app_handle
+        .state::<crate::auto_idle::rotation::AutoIdleRuntime>()
+        .deactivate(&steam_id)
+        .await;
     claims
         .clear_all(&app_handle, agent_manager, idling_manager, account)
         .await
@@ -316,9 +318,15 @@ pub async fn stop_owner_idling(
     agent_manager: State<'_, AgentManager>,
     idling_manager: State<'_, IdlingManager>,
     claims: State<'_, IdleClaimsRegistry>,
+    auto_idle_runtime: State<'_, crate::auto_idle::rotation::AutoIdleRuntime>,
     account: GamesAccount,
     owner: String,
 ) -> AppResult<IdleSetResult> {
+    // Stopping the auto-idle section ends its run too, so a rotation can't restart it.
+    if owner == OWNER_AUTO_IDLE {
+        let steam_id = resolve_steam_id(&account, &agent_manager).await?;
+        auto_idle_runtime.deactivate(&steam_id).await;
+    }
     claims
         .clear_owner(&app_handle, agent_manager, idling_manager, account, &owner)
         .await

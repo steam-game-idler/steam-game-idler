@@ -27,12 +27,24 @@
 //! mirrors `idling::auto_stop`'s existing assumption that only this app's own idling drives a
 //! game's playtime forward while a claim is active - already true today since idling is the only
 //! thing keeping the game "running" for Steam's playtime-tracking purposes in the first place.
+//!
+//! **Earlier stints in the same app session carry over.** The owned-games cache only refreshes when
+//! the games list does, so a game stopped and started again (an auto-idle rotation brings each game
+//! back every few hours) would otherwise start each stint from the same stale baseline and could
+//! idle far past its cap. When a game stops idling, its elapsed time is kept in `carried`; the
+//! next stint's baseline adds it back, minus whatever the cache has caught up on since (so a games
+//! list refresh in between doesn't count the same minutes twice).
+//!
+//! **Auto-idle drops a game that reaches its cap from its queue** (`auto_idle::rotation::
+//! remove_after_max_playtime`), so no later start or rotation idles it again. A manually idled game
+//! is only stopped.
 
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager};
 
+use crate::auto_idle;
 use crate::games;
 use crate::idling::claims::{IdleClaimsRegistry, OWNER_AUTO_IDLE, OWNER_MANUAL};
 use crate::idling::IdlingManager;
@@ -43,8 +55,29 @@ use super::settings;
 const POLL_INTERVAL: Duration = Duration::from_secs(60);
 
 struct TrackedGame {
-    baseline_minutes: u64,
+    /// Playtime at the start of this stint, in seconds: the cached value plus carried-over time.
+    baseline_secs: u64,
+    /// The owned-games cache's value when this stint started, in minutes - stored with the carried
+    /// time when the stint ends, see [`Carried`].
+    cached_minutes: u64,
     started_at: Instant,
+}
+
+/// Idle time from this app session's earlier stints of a game that the owned-games cache may not
+/// include yet - see this module's doc comment.
+struct Carried {
+    secs: u64,
+    /// The cache's value (minutes) when this carried time was recorded; any growth past it means
+    /// the cache has caught up on that much of the carried time.
+    cached_minutes: u64,
+}
+
+impl Carried {
+    /// The carried seconds the cache still doesn't account for, given its current value.
+    fn outstanding_secs(&self, cached_minutes_now: u64) -> u64 {
+        let caught_up = cached_minutes_now.saturating_sub(self.cached_minutes) * 60;
+        self.secs.saturating_sub(caught_up)
+    }
 }
 
 /// Spawned once, unconditionally, at app startup (`lib.rs`'s `.setup()`) via
@@ -57,6 +90,8 @@ pub async fn run(app_handle: AppHandle) {
     // (see `idling::claims`'s module doc comment), each on its own independent baseline/timer,
     // exactly the same reasoning `idling::auto_stop::IdleAutoStopRegistry` keys its generations by.
     let mut tracked: HashMap<(String, &'static str, u32), TrackedGame> = HashMap::new();
+    // Same key as `tracked`, so each owner's stints carry over only into that owner's next stint.
+    let mut carried: HashMap<(String, &'static str, u32), Carried> = HashMap::new();
 
     loop {
         tokio::time::sleep(POLL_INTERVAL).await;
@@ -72,18 +107,24 @@ pub async fn run(app_handle: AppHandle) {
 
                     let estimated_minutes = match tracked.get(&key) {
                         Some(game) => {
-                            game.baseline_minutes + game.started_at.elapsed().as_secs() / 60
+                            (game.baseline_secs + game.started_at.elapsed().as_secs()) / 60
                         }
                         None => {
-                            let baseline = cached_playtime_minutes(&app_handle, &steam_id, app_id);
+                            let cached_minutes =
+                                cached_playtime_minutes(&app_handle, &steam_id, app_id);
+                            let carried_secs = carried
+                                .remove(&key)
+                                .map_or(0, |c| c.outstanding_secs(cached_minutes));
+                            let baseline_secs = cached_minutes * 60 + carried_secs;
                             tracked.insert(
                                 key.clone(),
                                 TrackedGame {
-                                    baseline_minutes: baseline,
+                                    baseline_secs,
+                                    cached_minutes,
                                     started_at: Instant::now(),
                                 },
                             );
-                            baseline
+                            baseline_secs / 60
                         }
                     };
 
@@ -133,6 +174,14 @@ pub async fn run(app_handle: AppHandle) {
                                 estimated_minutes,
                                 "max playtime: auto-stopped (max playtime reached)"
                             );
+                            if owner == OWNER_AUTO_IDLE {
+                                auto_idle::rotation::remove_after_max_playtime(
+                                    &app_handle,
+                                    &steam_id,
+                                    app_id,
+                                )
+                                .await;
+                            }
                         }
                         Err(e) => {
                             tracing::warn!(
@@ -152,7 +201,28 @@ pub async fn run(app_handle: AppHandle) {
         // Drop tracking for any (steam_id, owner, app_id) that stopped idling since the last tick
         // (a normal stop, or an auto-stop from this same loop above) so a later re-claim starts a
         // fresh baseline read instead of resuming a stale elapsed timer.
-        tracked.retain(|key, _| still_active.contains(key));
+        //
+        // The stint's elapsed time (plus anything it had carried in) moves to `carried` for the
+        // next stint - see this module's doc comment. An auto-stopped game was already removed from
+        // `tracked` above, so a game over its cap never carries anything.
+        let stopped: Vec<_> = tracked
+            .keys()
+            .filter(|key| !still_active.contains(*key))
+            .cloned()
+            .collect();
+        for key in stopped {
+            if let Some(game) = tracked.remove(&key) {
+                let secs = (game.baseline_secs + game.started_at.elapsed().as_secs())
+                    .saturating_sub(game.cached_minutes * 60);
+                carried.insert(
+                    key,
+                    Carried {
+                        secs,
+                        cached_minutes: game.cached_minutes,
+                    },
+                );
+            }
+        }
     }
 }
 
@@ -175,5 +245,29 @@ fn cached_playtime_minutes(app_handle: &AppHandle, steam_id: &str, app_id: u32) 
             );
             0
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn carried_time_counts_in_full_while_the_cache_is_unchanged() {
+        let carried = Carried {
+            secs: 90 * 60,
+            cached_minutes: 600,
+        };
+        assert_eq!(carried.outstanding_secs(600), 90 * 60);
+    }
+
+    #[test]
+    fn carried_time_shrinks_by_what_the_cache_caught_up_on() {
+        let carried = Carried {
+            secs: 90 * 60,
+            cached_minutes: 600,
+        };
+        assert_eq!(carried.outstanding_secs(660), 30 * 60);
+        assert_eq!(carried.outstanding_secs(900), 0);
     }
 }

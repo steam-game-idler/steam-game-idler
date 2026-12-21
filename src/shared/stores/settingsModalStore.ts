@@ -9,6 +9,7 @@ export type SettingsTab =
   | 'steamCredentials'
   | 'cardFarming'
   | 'achievementUnlocker'
+  | 'autoIdle'
   | 'inventoryManager'
   | 'freeGames'
   | 'gameSettings'

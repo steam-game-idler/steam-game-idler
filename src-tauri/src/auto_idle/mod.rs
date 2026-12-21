@@ -11,9 +11,15 @@
 //! `autoIdleDisabled_<steamId>` localStorage set, which can drift (a fresh install/different
 //! machine loses the localStorage half but keeps the list). Putting `enabled` on the entry itself
 //! keeps one authoritative file.
+//!
+//! The queue can hold more games than Steam idles at once (32, shared with every other feature):
+//! `rotation` decides which batch of it actually idles, and rotates through the rest when the
+//! account's rotation setting is on (`settings`).
 
 mod cache;
 pub mod commands;
+pub mod rotation;
+pub mod settings;
 
 use serde::{Deserialize, Serialize};
 

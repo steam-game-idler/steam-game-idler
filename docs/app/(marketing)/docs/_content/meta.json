@@ -23,6 +23,7 @@
     "./steam-credentials",
     "./settings/card-farming",
     "./settings/achievement-unlocker",
+    "./settings/auto-idle",
     "./settings/inventory-manager",
     "./settings/free-games",
     "./settings/game-settings",

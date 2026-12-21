@@ -15,7 +15,7 @@ Automatic idler lets you build a list of games that SGI will start idling automa
 This works best when combined with [Run At Startup](/docs/settings/general#run-at-startup) and [Start Minimized](/docs/settings/general#start-minimized), so SGI launches silently at login and begins idling your games without any input from you.
 
 <Callout type="info">
-  You can idle a maximum of 32 games simultaneously, across every SGI feature combined. This limit is set by the Steam client.
+  You can idle a maximum of 32 games simultaneously, across every SGI feature combined. This limit is set by the Steam client. Your queue can hold more than that: see [Queues Larger Than 32 Games](#queues-larger-than-32-games).
 </Callout>
 
 ## Setting Up Automatic Idler
@@ -27,6 +27,8 @@ This works best when combined with [Run At Startup](/docs/settings/general#run-a
 
   <Step>
     Go to the <MockButton type='all-games' /> tab, hover over a game and click <MockButton type='context-add' /> to add it to your queue
+
+    To add every game in the tab at once, click <MockButton type='content' content='Add all to queue' /> in the toolbar. If you've searched, only the games matching your search are added. Games already past their [Max Playtime](/docs/settings/game-settings#max-playtime-all-games) are left out.
   </Step>
 
   <Step>
@@ -40,10 +42,27 @@ This works best when combined with [Run At Startup](/docs/settings/general#run-a
   </Step>
 </Steps>
 
+While the Automatic Idler is running, that button becomes <MockButton type='stop' />. It only stops the Automatic Idler's games, so anything your other features are idling keeps going.
+
+If you change your queue while it's running, stop and start it again to apply the changes. With [Rotate Games](/docs/settings/auto-idle#rotate-games) turned on, they're also picked up at the next rotation.
+
 ## Enabling and Disabling Individual Games
 
 Hover over a game in the <MockButton type='content' content='Queue' /> tab to show a switch that turns it on or off without removing it from the list. Games that are switched off will be skipped when idling starts, both on launch and when using <MockButton type='start-manually' />.
 
 This is useful when you want to temporarily pause idling a specific game while keeping it in your list for later.
+
+## Queues Larger Than 32 Games
+
+When your queue holds more games than can idle at once, the Automatic Idler starts the first batch from the top of the queue, using the slots your other features leave free. Games your other features are idling always come first, so starting something like [Card Farming](/docs/features/card-farming) takes slots from the Automatic Idler, not the other way round.
+
+To work through the rest of the queue, turn on [Rotate Games](/docs/settings/auto-idle#rotate-games) *(Pro Gamer tier)*.
+
+## Playtime Limits
+
+The [Game Settings](/docs/settings/game-settings) limits apply to the Automatic Idler too:
+
+- **Max Playtime:** a game that reaches it is stopped and removed from the queue, so it's never idled again unless you add it back.
+- **Max Idle Time:** a game that reaches it is stopped and skipped until the Automatic Idler next starts (the next time SGI launches, or when you click <MockButton type='start-manually' />).
 
 <DocsCTA />

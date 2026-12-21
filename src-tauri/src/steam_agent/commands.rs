@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use tauri::{AppHandle, State};
 
+use crate::auto_idle::rotation::AutoIdleRuntime;
 use crate::error::AppResult;
+use crate::idling::claims::IdleClaimsRegistry;
 
 use super::manager::{AgentManager, LoginOutcome, QrChallenge};
 use super::ownership_settings::{self, OwnershipSettings};
@@ -83,9 +85,27 @@ pub async fn get_agent_playing_sessions(
 
 /// Ends the live agent session for `username` and stops its `SteamUtility.exe` process. Does not
 /// forget the account's saved refresh token.
+///
+/// Also drops the account's idle claims and ends its auto-idle run. Steam stops the session's games
+/// itself, but the claims would otherwise outlive the sign-out: signing the same account back in
+/// later in the same app session and starting any idle would union the stale claims back in and
+/// restart games nobody asked for, and a rotating auto-idle run would claim a new batch at its next
+/// interval.
 #[tauri::command]
-pub async fn agent_logout(manager: State<'_, AgentManager>, username: String) -> AppResult<()> {
-    manager.logout(&username).await
+pub async fn agent_logout(
+    manager: State<'_, AgentManager>,
+    claims: State<'_, IdleClaimsRegistry>,
+    auto_idle_runtime: State<'_, AutoIdleRuntime>,
+    username: String,
+) -> AppResult<()> {
+    // Resolved before logging out - the session's cached SteamID64 is gone afterwards.
+    let steam_id = manager.steam_id(&username).await.ok();
+    manager.logout(&username).await?;
+    if let Some(steam_id) = steam_id {
+        auto_idle_runtime.deactivate(&steam_id).await;
+        claims.clear_account(&steam_id).await;
+    }
+    Ok(())
 }
 
 /// Reads this account's saved presence settings (persona state + custom idle status) - agent-mode

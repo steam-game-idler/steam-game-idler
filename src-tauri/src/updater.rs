@@ -31,10 +31,12 @@ pub async fn kill_all_steam_utility_processes(
     agent_manager: State<'_, AgentManager>,
     idling_manager: State<'_, IdlingManager>,
     claims: State<'_, IdleClaimsRegistry>,
+    auto_idle_runtime: State<'_, crate::auto_idle::rotation::AutoIdleRuntime>,
 ) -> AppResult<()> {
     agent_manager.kill_all().await;
     idling_manager.kill_all().await;
     claims.clear().await;
+    auto_idle_runtime.deactivate_all().await;
     let killed = kill_by_process_name().await;
     tracing::info!(killed, "updater: killed all SteamUtility processes");
     Ok(())
