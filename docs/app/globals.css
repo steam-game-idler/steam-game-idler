@@ -761,6 +761,26 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   color: #f0abfc;
 }
 
+/* /pro's "Learn more" badges are plain #anchors to a feature's entry in FeatureDetailsSection:
+   scroll there smoothly, then light the entry up for a moment so it's clear which one it was */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#feature-details) {
+    scroll-behavior: smooth;
+  }
+}
+
+@keyframes feature-detail-highlight {
+  0%,
+  60% {
+    border-color: rgb(255 255 255 / 0.45);
+    background-color: #1c1c22;
+  }
+}
+
+.feature-detail:target {
+  animation: feature-detail-highlight 3s ease-out;
+}
+
 /* The same PRO pill inline in /pro's "Steam Game Idler PRO" line (pro/_components/HeroSection.tsx),
    taking that line's type instead of the nav's 13px. The right padding is a touch smaller than the
    left because the line's letter-spacing already trails the last letter. */

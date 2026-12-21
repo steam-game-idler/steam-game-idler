@@ -203,8 +203,7 @@
       "startingAt": "Starting at ${{price}}/month · Cancel anytime"
     },
     "section": {
-      "topFeatures": "Top Features",
-      "seeAllFeatures": "View All Features",
+      "features": "Features",
       "chooseTier": "Choose Your Tier",
       "comparePlans": "Compare Tiers",
       "faq": "FAQ"
@@ -219,17 +218,20 @@
         "description": "Customize SGI with exclusive color themes and animated signature themes."
       },
       "customBackground": {
-        "title": "Custom Background Image"
+        "title": "Custom Background Image",
+        "description": "Use your own image as the app's background."
       },
       "customFont": {
-        "title": "Custom Fonts"
+        "title": "Custom Fonts",
+        "description": "Choose from a selection of fonts for the app."
       },
       "liveSupport": {
         "title": "Real-Time Live Support",
         "description": "Skip the queue — chat directly with the developer via the in-app help desk and get support in real time."
       },
       "credentials": {
-        "title": "Automatic Steam Credentials Retrieval"
+        "title": "Automatic Steam Credentials Retrieval",
+        "description": "Retrieve your Steam credentials without any manual input."
       },
       "multiAccount": {
         "title": "Multi-Account Support",
@@ -257,6 +259,18 @@
       },
       "customPresence": {
         "title": "Custom Steam Status"
+      },
+      "discordRole": {
+        "description": "Stand out in the community with an exclusive Discord role."
+      },
+      "autoIdleRotation": {
+        "description": "Work through an Automatic Idler queue bigger than Steam's 32-game limit."
+      },
+      "craftAll": {
+        "description": "Craft every badge you have a full card set for in one go."
+      },
+      "importTimings": {
+        "description": "Copy the unlock order and timings from any public Steam profile."
       }
     },
     "tier": {

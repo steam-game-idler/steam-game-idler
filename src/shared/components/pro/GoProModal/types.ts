@@ -3,13 +3,16 @@ export interface PriceData {
   tierTwo: { url: string; price: string }
 }
 
-export interface CardDef {
+export interface FeatureInfoDef {
   title: string
   description: string
+  learnMoreUrl: string
+}
+
+export interface CardDef extends FeatureInfoDef {
   colSpan: 1 | 2
   imgBg: string
   darkText?: boolean
-  learnMoreUrl: string
 }
 
 export interface ComparisonRowDef {
