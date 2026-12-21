@@ -177,8 +177,6 @@
       "startingAt": "Ayda ${{price}}'dan başlayan fiyatlarla · İstediğiniz zaman iptal edin"
     },
     "section": {
-      "topFeatures": "Bütün Özellikler",
-      "seeAllFeatures": "Bütün Özellikleri Görüntüle",
       "chooseTier": "Seviyenizi Seçin",
       "comparePlans": "Seviyeleri Karşılaştır",
       "faq": "SSS"
