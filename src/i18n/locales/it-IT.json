@@ -278,6 +278,7 @@
         "name": "Gamer",
         "freeGames": "Riscatto automatico dei giochi gratuiti",
         "sellDupes": "Vendi oggetti duplicati dell'inventario",
+        "craftAll": "Crea tutte le medaglie in un colpo solo",
         "importTimings": "Importa tempistiche di sblocco obiettivi",
         "multipleUnlockerGames": "Sblocca 32 giochi contemporaneamente",
         "multiAccount": "10 account contemporanei"
@@ -1036,7 +1037,48 @@
         "itemNotFound": "Impossibile trovare questo oggetto nell'inventario in cache.",
         "listingsFetchFailed": "Impossibile leggere le inserzioni di mercato attive.",
         "settingsIoFailed": "Impossibile leggere o scrivere le impostazioni dell'inventario.",
-        "generic": "Qualcosa è andato storto durante l'aggiornamento dell'inventario. Riprova. ({{code}})"
+        "generic": "Qualcosa è andato storto durante l'aggiornamento dell'inventario. Riprova. ({{code}})",
+        "scanFailed": "Impossibile controllare le tue medaglie su Steam. Riprova tra qualche istante."
+      },
+      "tabs": {
+        "items": "Oggetti",
+        "badges": "Medaglie"
+      },
+      "badges": {
+        "craftAll": "Crea tutte",
+        "craft": "Crea",
+        "levelsToCraft": "Livelli da creare",
+        "levelChange": "Livello {{from}} → {{to}} · +{{xp}} XP",
+        "someFailed": "Impossibile controllare alcune medaglie. Aggiorna per riprovare.",
+        "progress": {
+          "scanning": "Controllo delle medaglie in corso...",
+          "crafting": "Creazione delle medaglie in corso...",
+          "count": "{{done}} di {{total}}"
+        },
+        "empty": {
+          "title": "Nessuna medaglia pronta da creare",
+          "description": "Quando possiedi un set completo di carte collezionabili di un gioco, la sua medaglia appare qui, pronta per essere creata."
+        },
+        "confirm": {
+          "title": "Creare la medaglia di {{name}}?",
+          "warning": "La creazione consuma le carte e non può essere annullata."
+        },
+        "toasts": {
+          "crafted_one": "Creata {{count}} medaglia (+{{xp}} XP)",
+          "crafted_other": "Create {{count}} medaglie (+{{xp}} XP)"
+        },
+        "results": {
+          "nothingToCraft": "Il set di carte non è più completo",
+          "rateLimited": "Steam sta limitando le richieste. Riprova più tardi.",
+          "cancelled": "Interrotta prima della creazione",
+          "failed": "Steam non ha accettato la creazione",
+          "title_one": "{{count}} medaglia non è stata creata",
+          "title_other": "{{count}} medaglie non sono state create"
+        },
+        "readyLevels_one": "{{count}} livello pronto · +{{xp}} XP",
+        "readyLevels_other": "{{count}} livelli pronti · +{{xp}} XP",
+        "total_one": "{{count}} medaglia · +{{xp}} XP",
+        "total_other": "{{count}} medaglie · +{{xp}} XP"
       }
     },
     "settings": {
