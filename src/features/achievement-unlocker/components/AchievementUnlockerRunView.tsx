@@ -1,3 +1,4 @@
+import type { RowComponentProps } from 'react-window'
 import type {
   AchievementUnlockerState,
   ActiveGameProgress,
@@ -7,6 +8,7 @@ import type {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TbCheck, TbClockHour4 } from 'react-icons/tb'
+import { List } from 'react-window'
 import { AchievementUnlockerCompletedRow } from './AchievementUnlockerCompletedRow'
 import { cn, ProgressBar } from '@heroui/react'
 import Image from 'next/image'
@@ -37,7 +39,7 @@ import { formatDuration } from '@/shared/utils/formatDuration'
 // over the wire since it never changes. Only a fallback: the backend sends the delay's end time.
 const INITIAL_DELAY_MS = 10_000
 
-// How many upcoming unlocks the merged lists and the timeline show
+// How many upcoming unlocks the Overview's list and the timeline show. The Details tab lists them all.
 const PLAN_LIMIT = 6
 const TIMELINE_LIMIT = 5
 // The closest two timeline markers may sit, in % of the track (wide enough that their 96px labels
@@ -46,6 +48,11 @@ const TIMELINE_LIMIT = 5
 const TIMELINE_MIN_GAP = 17
 const TIMELINE_MIN_WINDOW_MS = 10 * 60_000
 const RECENT_SHOWN = 3
+// The Details tab's full queue. The row height is a tuned constant (react-window needs it before
+// render): PlanRow's two text lines plus its padding and divider. The height limit deliberately
+// isn't a whole number of rows, so a cut-off row shows there's more to scroll to.
+const QUEUE_ROW_HEIGHT = 59
+const QUEUE_MAX_HEIGHT = 440
 
 // A colour per running game, so its unlocks can be told apart in the merged lists. The first is the
 // accent, as in single-game mode; the rest are spread around the hue wheel.
@@ -71,6 +78,23 @@ const useClockTime = () => {
   const { i18n } = useTranslation()
   return (ms: number) =>
     new Date(ms).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })
+}
+
+// Like useClockTime, but with the date for any day other than today: a long queue runs for days, so
+// the time alone would be ambiguous.
+const useUnlockTime = () => {
+  const { i18n } = useTranslation()
+  const clockTime = useClockTime()
+  return (ms: number, now: number) => {
+    const date = new Date(ms)
+    if (date.toDateString() === new Date(now).toDateString()) return clockTime(ms)
+    return date.toLocaleString(i18n.language, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
 }
 
 interface PlannedUnlock extends UpcomingAchievement {
@@ -194,12 +218,19 @@ const NextUnlock = ({ game, size }: { game: ActiveGameProgress; size: 'lg' | 'sm
   )
 }
 
+interface PlanRowProps {
+  item: PlannedUnlock
+  showGame: boolean
+  // Passed down by the list rather than read per row, so every countdown ticks together, including
+  // rows that mount later as the full queue is scrolled.
+  now: number
+}
+
 // One row of an upcoming-unlocks list
-const PlanRow = ({ item, showGame }: { item: PlannedUnlock; showGame: boolean }) => {
+const PlanRow = ({ item, showGame, now }: PlanRowProps) => {
   const { t } = useTranslation()
-  const now = useNow()
   const isPaused = useIsPaused()
-  const clockTime = useClockTime()
+  const unlockTime = useUnlockTime()
   return (
     <div className='flex items-center gap-3 py-2.5 first:pt-0 last:pb-0'>
       <AchievementIcon appId={item.game.appId} icon={item.icon} size={34} />
@@ -223,12 +254,68 @@ const PlanRow = ({ item, showGame }: { item: PlannedUnlock; showGame: boolean })
         </span>
       </div>
       <span className='min-w-14 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-muted @max-3xl:hidden'>
-        {clockTime(item.unlockAtMs)}
+        {unlockTime(item.unlockAtMs, now)}
       </span>
-      <span className='min-w-16 shrink-0 whitespace-nowrap text-right font-mono text-sm'>
+      <span className='min-w-20 shrink-0 whitespace-nowrap text-right font-mono text-sm'>
         {isPaused ? t('common.status.paused') : formatDuration((item.unlockAtMs - now) / 1000)}
       </span>
     </div>
+  )
+}
+
+interface PlanListProps {
+  plan: PlannedUnlock[]
+  showGame: boolean
+}
+
+const PlanList = ({ plan, showGame }: PlanListProps) => {
+  const now = useNow()
+  return (
+    <div className='flex flex-col divide-y divide-border'>
+      {plan.map(item => (
+        <PlanRow key={`${item.game.appId}-${item.id}`} item={item} now={now} showGame={showGame} />
+      ))}
+    </div>
+  )
+}
+
+const QueueRow = ({
+  ariaAttributes,
+  index,
+  style,
+  plan,
+  showGame,
+  now,
+}: RowComponentProps<PlanListProps & { now: number }>) => {
+  const item = plan[index]
+  if (!item) return null
+  return (
+    <div
+      {...ariaAttributes}
+      className={cn(
+        'flex flex-col justify-center pr-3',
+        index < plan.length - 1 && 'border-b border-border',
+      )}
+      style={style}
+    >
+      <PlanRow item={item} now={now} showGame={showGame} />
+    </div>
+  )
+}
+
+// Every upcoming unlock, scrolling in its own box once it's too long. Virtualized because a single
+// game can have thousands of achievements, and up to 32 games can run at once.
+const FullQueue = ({ plan, showGame }: PlanListProps) => {
+  const now = useNow()
+  return (
+    <List
+      className='unlock-queue-scroller'
+      rowComponent={QueueRow}
+      rowCount={plan.length}
+      rowHeight={QUEUE_ROW_HEIGHT}
+      rowProps={{ plan, showGame, now }}
+      style={{ height: Math.min(plan.length * QUEUE_ROW_HEIGHT, QUEUE_MAX_HEIGHT) }}
+    />
   )
 }
 
@@ -349,11 +436,7 @@ export const AchievementUnlockerOverview = ({ state }: AchievementUnlockerRunVie
 
       {upNext.length > 0 && (
         <RunSection title={t('dashboard.achievementUnlocker.progress.upNext')}>
-          <div className='flex flex-col divide-y divide-border'>
-            {upNext.map(item => (
-              <PlanRow key={`${item.game.appId}-${item.id}`} item={item} showGame={isMulti} />
-            ))}
-          </div>
+          <PlanList plan={upNext} showGame={isMulti} />
         </RunSection>
       )}
       <QueuedGames state={state} />
@@ -365,11 +448,16 @@ export const AchievementUnlockerOverview = ({ state }: AchievementUnlockerRunVie
 // ---------- Details ----------
 
 // The soonest unlock across every running game, as a countdown
-const SoonestUnlockValue = ({ state }: { state: AchievementUnlockerState }) => {
+const SoonestUnlockValue = ({
+  state,
+  soonest,
+}: {
+  state: AchievementUnlockerState
+  soonest?: PlannedUnlock
+}) => {
   const { t } = useTranslation()
   const now = useNow()
   const isPaused = useIsPaused()
-  const soonest = mergedPlan(state.active)[0]
   if (soonest && isPaused) return <>{t('common.status.paused')}</>
   if (!soonest) {
     const starting = state.active.find(game => game.isInitialDelay)
@@ -483,7 +571,7 @@ const RecentRow = ({ item, gameName }: { item: RecentUnlock; gameName?: string }
       <span className='min-w-14 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-muted @max-3xl:hidden'>
         {clockTime(item.unlockedAtMs)}
       </span>
-      <span className='flex w-16 shrink-0 justify-end text-success'>
+      <span className='flex w-20 shrink-0 justify-end text-success'>
         <TbCheck fontSize={16} />
       </span>
     </div>
@@ -505,7 +593,7 @@ export const AchievementUnlockerDetails = ({ state }: AchievementUnlockerRunView
       <StatTiles>
         <StatTile
           label={t('dashboard.achievementUnlocker.progress.upNext')}
-          value={<SoonestUnlockValue state={state} />}
+          value={<SoonestUnlockValue soonest={plan[0]} state={state} />}
           valueClassName='text-accent'
         />
         <StatTile
@@ -573,9 +661,7 @@ export const AchievementUnlockerDetails = ({ state }: AchievementUnlockerRunView
         {(plan.length > 0 || state.recent.length > 0) && (
           <RunSection className={cn(state.active.length === 0 && 'col-span-full')}>
             <div className='flex flex-col divide-y divide-border'>
-              {plan.slice(0, PLAN_LIMIT).map(item => (
-                <PlanRow key={`${item.game.appId}-${item.id}`} item={item} showGame={isMulti} />
-              ))}
+              {plan.length > 0 && <FullQueue plan={plan} showGame={isMulti} />}
               {state.recent.slice(0, RECENT_SHOWN).map(item => (
                 <RecentRow
                   key={`${item.appId}-${item.id}-${item.unlockedAtMs}`}
