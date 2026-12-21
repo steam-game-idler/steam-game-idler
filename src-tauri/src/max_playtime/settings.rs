@@ -163,15 +163,38 @@ pub async fn effective_max_playtime(
         let _guard = WRITE_LOCK.lock().await;
         read_unlocked(app_handle, steam_id)?
     };
+    Ok(effective_from(&cached, app_id))
+}
+
+/// The precedence rule behind [`effective_max_playtime`], without the file read.
+fn effective_from(cached: &CachedSettings, app_id: u32) -> Option<u32> {
     if let Some(per_game) = cached
         .per_game_max_playtime
         .get(&app_id)
         .copied()
         .filter(|&v| v > 0)
     {
-        return Ok(Some(per_game));
+        return Some(per_game);
     }
-    Ok(Some(cached.global_max_playtime).filter(|&v| v > 0))
+    Some(cached.global_max_playtime).filter(|&v| v > 0)
+}
+
+/// One read of an account's caps, for a caller checking a whole queue at once - auto-idle checks
+/// every queued game on each start and rotation, and a queue filled with "Add all" can hold the
+/// whole library, so reading the settings file once per game there would mean thousands of reads.
+pub struct CapSnapshot(CachedSettings);
+
+impl CapSnapshot {
+    /// Same answer as [`is_over_cap`] for the moment the snapshot was taken.
+    pub fn is_over_cap(&self, app_id: u32, current_playtime_minutes: u64) -> bool {
+        effective_from(&self.0, app_id)
+            .is_some_and(|minutes| current_playtime_minutes >= u64::from(minutes))
+    }
+}
+
+pub async fn snapshot(app_handle: &AppHandle, steam_id: &str) -> AppResult<CapSnapshot> {
+    let _guard = WRITE_LOCK.lock().await;
+    Ok(CapSnapshot(read_unlocked(app_handle, steam_id)?))
 }
 
 /// Whether `app_id`'s current total playtime (`playtime_forever_minutes`, in minutes) has already
@@ -232,21 +255,6 @@ mod tests {
     fn over_cap_false_when_uncapped() {
         let cached = CachedSettings::default();
         assert!(!over_cap_from(&cached, 440, u64::MAX));
-    }
-
-    // Mirrors `effective_max_playtime`/`is_over_cap`'s logic without the async file I/O, so it's
-    // testable as a pure function - kept private to this test module, same pattern
-    // `idling::settings::tests::effective_from` already uses.
-    fn effective_from(cached: &CachedSettings, app_id: u32) -> Option<u32> {
-        if let Some(per_game) = cached
-            .per_game_max_playtime
-            .get(&app_id)
-            .copied()
-            .filter(|&v| v > 0)
-        {
-            return Some(per_game);
-        }
-        Some(cached.global_max_playtime).filter(|&v| v > 0)
     }
 
     fn over_cap_from(cached: &CachedSettings, app_id: u32, current_playtime_minutes: u64) -> bool {

@@ -1,0 +1,25 @@
+---
+title: Automatic Idler
+seoTitle: 'Automatic Idler Settings | Steam Game Idler'
+description: Rotate a large Automatic Idler queue through Steam's 32-game limit so every game gets a turn.
+icon: TbHourglassLow
+---
+
+import MockButton from '@/app/(marketing)/docs/_components/MockButton';
+
+# Automatic Idler Settings
+
+You'll find these options under <MockButton type='context-cog' content='Settings → Automatic Idler' />. They're saved separately for each Steam account.
+
+## Rotate Games
+Swap in the next batch of queued games on a schedule *(Pro Gamer tier)*
+
+Steam idles at most 32 games at a time, shared with everything else SGI is idling. When your [Automatic Idler](/docs/features/auto-idle) queue holds more games than that, only the first batch idles. Pick an interval (30 minutes to 24 hours) and SGI replaces the running batch with the next games in the queue each time it passes, wrapping back to the top at the end. Every slot stays busy and every game gets the same share of time.
+
+- Games that are in two batches in a row keep idling without a restart.
+- SGI remembers where it got to, so after a restart it picks up with the batch that was running instead of starting over.
+- Games your other features are idling, such as [Card Farming](/docs/features/card-farming), always take their slots first. The Automatic Idler uses whatever is left.
+- A game that reaches its [Max Idle Time](/docs/settings/game-settings#max-idle-time) is skipped until the Automatic Idler next starts, and its slot stays empty until the next rotation.
+
+With **Never** selected, or when every queued game fits at once, the same games stay idling until you stop them.
+

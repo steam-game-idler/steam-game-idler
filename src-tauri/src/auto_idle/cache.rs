@@ -4,6 +4,7 @@
 //! this list is mutated by frequent independent user actions - add/remove/enable-toggle - not a
 //! hot path, but real races are possible without one lock covering the whole cycle).
 
+use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::LazyLock;
@@ -85,6 +86,42 @@ pub async fn add(
     let mut games = read_unlocked(app_handle, steam_id)?;
     if !games.iter().any(|g| g.app_id == game.app_id) {
         games.push(game);
+        write_unlocked(app_handle, steam_id, &games)?;
+    }
+    Ok(games)
+}
+
+/// Appends every game in `new_games` whose `app_id` isn't queued yet, in the given order, with one
+/// write - backs the "Add all" button, which can add a whole library at once. Returns the resulting
+/// full list.
+pub async fn add_many(
+    app_handle: &AppHandle,
+    steam_id: &str,
+    new_games: Vec<AutoIdleEntry>,
+) -> AppResult<Vec<AutoIdleEntry>> {
+    let _guard = WRITE_LOCK.lock().await;
+    let mut games = read_unlocked(app_handle, steam_id)?;
+    let mut queued: HashSet<u32> = games.iter().map(|g| g.app_id).collect();
+    let before = games.len();
+    games.extend(new_games.into_iter().filter(|g| queued.insert(g.app_id)));
+    if games.len() != before {
+        write_unlocked(app_handle, steam_id, &games)?;
+    }
+    Ok(games)
+}
+
+/// Removes every entry whose `app_id` is in `app_ids` with one write - used when auto-idle drops
+/// games that reached their max playtime. Returns the resulting full list.
+pub async fn remove_many(
+    app_handle: &AppHandle,
+    steam_id: &str,
+    app_ids: &HashSet<u32>,
+) -> AppResult<Vec<AutoIdleEntry>> {
+    let _guard = WRITE_LOCK.lock().await;
+    let mut games = read_unlocked(app_handle, steam_id)?;
+    let before = games.len();
+    games.retain(|g| !app_ids.contains(&g.app_id));
+    if games.len() != before {
         write_unlocked(app_handle, steam_id, &games)?;
     }
     Ok(games)

@@ -14,6 +14,7 @@ import {
   TbCreditCard,
   TbGift,
   TbHelpCircle,
+  TbHourglassLow,
   TbKey,
   TbKeyboard,
   TbPalette,
@@ -43,6 +44,8 @@ import {
 } from '@heroui/react'
 import { AchievementUnlockerSettingsTab } from '@/features/achievement-unlocker/components/AchievementUnlockerSettingsTab'
 import { useAchievementUnlockerSettings } from '@/features/achievement-unlocker/hooks/useAchievementUnlockerSettings'
+import { AutoIdleSettingsTab } from '@/features/auto-idle/components/AutoIdleSettingsTab'
+import { useAutoIdleSettings } from '@/features/auto-idle/hooks/useAutoIdleSettings'
 import { CardFarmingSettingsTab } from '@/features/card-farming/components/CardFarmingSettingsTab'
 import { useCardFarmingSettings } from '@/features/card-farming/hooks/useCardFarmingSettings'
 import { useFreeGamesSettings } from '@/features/free-games/hooks/useFreeGamesSettings'
@@ -58,10 +61,11 @@ import { revealTitleIfTruncated } from '@/shared/utils/revealTitleIfTruncated'
 // Data-driven tab list, in `main`'s category order - extending this array plus `SettingsTab`
 // (settingsModalStore.ts) is how each feature adds its own settings category once it exists, no
 // restructuring needed. Mirrors Sidebar.tsx's data-driven `sections` array for the same reason.
-// 'cardFarming'/'freeGames'/'achievementUnlocker'/'inventoryManager' reuse the sidebar's own nav
-// labels rather than duplicating the same English string under a second key - 'achievementUnlocker'/
-// 'inventoryManager' are also genuinely per-account categories living inside this otherwise
-// app-wide modal (see useAchievementUnlockerSettings.ts's doc comment for why).
+// 'cardFarming'/'freeGames'/'achievementUnlocker'/'autoIdle'/'inventoryManager' reuse the
+// sidebar's own nav labels rather than duplicating the same English string under a second key -
+// 'achievementUnlocker'/'autoIdle'/'inventoryManager' are also genuinely per-account categories
+// living inside this otherwise app-wide modal (see useAchievementUnlockerSettings.ts's doc comment
+// for why).
 //
 // Feature categories reuse the dashboard sidebar's own icons for the same feature, so the two
 // navs read as one system. `groupStart` opens a new visual group (app-wide / per-feature / tools)
@@ -87,6 +91,7 @@ const TABS: {
     labelKey: 'dashboard.sidebar.nav.achievementUnlocker',
     icon: TbAward,
   },
+  { key: 'autoIdle', labelKey: 'dashboard.sidebar.nav.autoIdle', icon: TbHourglassLow },
   {
     key: 'inventoryManager',
     labelKey: 'dashboard.sidebar.nav.inventoryManager',
@@ -198,6 +203,7 @@ export const SettingsModal = () => {
     clearCustomBackground,
   } = useSettingsModal()
   const achievementUnlocker = useAchievementUnlockerSettings()
+  const autoIdle = useAutoIdleSettings()
   const inventoryManager = useInventorySettings()
   const cardFarming = useCardFarmingSettings()
   const steamCredentials = useSteamCredentialsSettings()
@@ -364,6 +370,18 @@ export const SettingsModal = () => {
                     settings={achievementUnlocker.settings}
                     onRefresh={achievementUnlocker.refresh}
                     onSave={achievementUnlocker.save}
+                  />
+                </SettingsPanel>
+
+                <SettingsPanel id='autoIdle'>
+                  <AutoIdleSettingsTab
+                    actionErrorCode={autoIdle.actionErrorCode}
+                    isLoading={autoIdle.isLoading}
+                    isSaving={autoIdle.isSaving}
+                    loadErrorCode={autoIdle.loadErrorCode}
+                    settings={autoIdle.settings}
+                    onRefresh={autoIdle.refresh}
+                    onSave={autoIdle.save}
                   />
                 </SettingsPanel>
 

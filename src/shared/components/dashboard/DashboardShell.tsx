@@ -24,6 +24,7 @@ import { useAccountSummaries } from '@/shared/hooks/useAccountSummaries'
 import { useAchievementUnlockerConcurrencyGuard } from '@/shared/hooks/useAchievementUnlockerConcurrencyGuard'
 import { useAgentReauthWatcher } from '@/shared/hooks/useAgentReauthWatcher'
 import { useAntiAwayStatus } from '@/shared/hooks/useAntiAwayStatus'
+import { useAutoIdleRotationProGuard } from '@/shared/hooks/useAutoIdleRotationProGuard'
 import { useAutoUpdateGamesListStatus } from '@/shared/hooks/useAutoUpdateGamesListStatus'
 import { useCheckSubscription } from '@/shared/hooks/useCheckSubscription'
 import { useDashboardShortcuts } from '@/shared/hooks/useDashboardShortcuts'
@@ -61,6 +62,7 @@ export const DashboardShell = ({ children }: DashboardShellProps) => {
   useAgentReauthWatcher()
   usePlayingSessionWatcher()
   usePresenceProGuard()
+  useAutoIdleRotationProGuard()
   useAchievementUnlockerConcurrencyGuard()
   useGlobalSearchShortcut()
   useDashboardShortcuts()

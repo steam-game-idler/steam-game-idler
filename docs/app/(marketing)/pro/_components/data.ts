@@ -9,6 +9,7 @@ import {
   TbGift,
   TbHammer,
   TbHeadset,
+  TbHourglassLow,
   TbKey,
   TbPalette,
   TbPhoto,
@@ -235,6 +236,15 @@ export const allFeatures: Feature[] = [
     tier: 'gamer',
     id: 'custom-online-status',
   },
+  {
+    icon: TbHourglassLow,
+    title: 'Rotate Automatic Idler Games',
+    description: "Work through an Automatic Idler queue bigger than Steam's 32-game limit.",
+    detail:
+      'Steam idles at most 32 games at a time. Queue as many games as you like in the Automatic Idler, pick an interval, and SGI swaps in the next batch each time it passes, so every game in the queue gets its turn.',
+    tier: 'gamer',
+    id: 'auto-idle-rotation',
+  },
 ]
 
 // Comparison-table rows - deliberately a separate, hand-maintained list rather than derived from
@@ -273,6 +283,7 @@ export const comparisonRows: ComparisonRow[] = [
   { label: 'Automatic Steam Credentials Retrieval', icon: TbKey, tier: 'gamer' },
   { label: 'Automatic Free Game Redemption', icon: TbGift, tier: 'gamer' },
   { label: 'Trading Card Monitor', icon: TbCards, tier: 'gamer' },
+  { label: 'Rotate Automatic Idler Games', icon: TbHourglassLow, tier: 'gamer' },
   { label: 'List Duplicate Inventory Items', icon: TbCurrencyDollar, tier: 'gamer' },
   { label: 'Craft All Badges At Once', icon: TbHammer, tier: 'gamer' },
   { label: 'Import Achievement Unlock Timings', icon: TbClock, tier: 'gamer' },
@@ -297,6 +308,7 @@ const FEATURE_DETAILS_ORDER = [
   'automatic-steam-credentials-retrieval',
   'free-game-redemption',
   'automatic-card-farming',
+  'auto-idle-rotation',
   'sell-duplicate-items',
   'craft-all-badges',
   'import-achievement-unlock-timings',

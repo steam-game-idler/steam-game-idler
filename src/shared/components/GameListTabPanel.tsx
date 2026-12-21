@@ -11,9 +11,9 @@ interface GameListTabPanelProps extends Omit<
 }
 
 // Thin `TabPanel` wrapper for every tabbed page's plain-CSS-grid game-card list (Favorites' "list"
-// tab, every Card Farming tab, Auto Idle's "queue" tab) - these tabs have no virtualized scroll
-// root of their own, so this provides one for a "back to top" button to watch/scroll. A tab backed
-// by a react-window grid (VirtualizedGameGrid.tsx, AchievementUnlockerListGrid.tsx) wires its own
+// tab, every Card Farming tab) - these tabs have no virtualized scroll root of their own, so this
+// provides one for a "back to top" button to watch/scroll. A tab backed by a react-window grid
+// (VirtualizedGameGrid.tsx, AchievementUnlockerListGrid.tsx, AutoIdleListGrid.tsx) wires its own
 // back-to-top instead, since it owns its own scroll root - those stay on a plain `TabPanel`.
 //
 // The scrolling happens in an inner box, with the button beside it rather than inside it: an

@@ -110,6 +110,7 @@ pub fn run() {
         .manage(idling::IdlingManager::new())
         .manage(idling::claims::IdleClaimsRegistry::new())
         .manage(idling::auto_stop::IdleAutoStopRegistry::new())
+        .manage(auto_idle::rotation::AutoIdleRuntime::new())
         .manage(card_farming::CardFarmingManager::new())
         .manage(achievement_unlocker::AchievementUnlockerManager::new())
         .manage(achievements::library_run::LibraryRunRegistry::new())
@@ -188,6 +189,10 @@ pub fn run() {
             auto_idle::commands::set_auto_idle_list_order,
             auto_idle::commands::set_auto_idle_enabled,
             auto_idle::commands::start_auto_idle_games,
+            auto_idle::commands::add_many_to_auto_idle_list,
+            auto_idle::commands::get_auto_idle_running,
+            auto_idle::commands::get_auto_idle_settings,
+            auto_idle::commands::set_auto_idle_settings,
             game_art::resolve_game_art,
             free_games::commands::get_free_games,
             free_games::commands::claim_free_game,
@@ -308,6 +313,7 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 tauri::async_runtime::block_on(async {
                     if let Err(err) = updater::kill_all_steam_utility_processes(
+                        app_handle.state(),
                         app_handle.state(),
                         app_handle.state(),
                         app_handle.state(),

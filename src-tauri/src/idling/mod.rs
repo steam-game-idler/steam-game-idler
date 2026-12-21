@@ -35,7 +35,7 @@ pub struct IdleTarget {
 /// Result of a `set_idle_games` call. `failures` is only ever non-empty for CLI mode - the daemon
 /// has no per-game failure concept, since `idle_set` is a single announcement, not N independent
 /// process spawns.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IdleSetResult {
     pub app_ids: Vec<u32>,
@@ -63,7 +63,7 @@ pub const IDLE_STATE_EVENT: &str = "idling-state-changed";
 /// Steam only reports up to 32 concurrently-"played" games per connection - a real protocol
 /// limit (see `Daemon/Bot/IdlingManager.cs`'s `MaxConcurrentGames`), not a daemon-only quirk, so
 /// CLI mode is capped the same way for consistent behavior at the boundary.
-const MAX_CONCURRENT_GAMES: usize = 32;
+pub(crate) const MAX_CONCURRENT_GAMES: usize = 32;
 
 /// Dedup (preserving first-seen order) and cap to [`MAX_CONCURRENT_GAMES`], mirroring
 /// `IdlingManager.cs`'s `appIds.Distinct().Take(MaxConcurrentGames)` exactly.

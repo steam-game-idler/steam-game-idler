@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RiSearchLine } from 'react-icons/ri'
-import { TbPlayerPlayFilled, TbPlus } from 'react-icons/tb'
+import { TbPlayerPlayFilled, TbPlayerStopFilled, TbPlus, TbSettings } from 'react-icons/tb'
 import { useAutoIdleList } from '../hooks/useAutoIdleList'
 import { errorMessageKey as autoIdleErrorMessageKey } from '../utils/errorMessageKey'
 import { AutoIdleBrowseGrid } from './AutoIdleBrowseGrid'
@@ -29,13 +29,13 @@ import { PageBannerArea } from '@/shared/components/dashboard/PageBanner'
 import { PageBody } from '@/shared/components/dashboard/PageBody'
 import { CountChip, PageToolbar } from '@/shared/components/dashboard/PageToolbar'
 import { GameGridSkeleton } from '@/shared/components/GameGridSkeleton'
-import { GameListTabPanel } from '@/shared/components/GameListTabPanel'
 import { GameSortSelect } from '@/shared/components/GameSortSelect'
 import { ManualAddGameModal } from '@/shared/components/ManualAddGameModal'
 import { useOwnedGameSort } from '@/shared/hooks/useOwnedGameSort'
 import { searchGames } from '@/shared/search/fuzzySearch'
 import { useSearchStore } from '@/shared/stores/searchStore'
 import { useSessionStore } from '@/shared/stores/sessionStore'
+import { useSettingsModalStore } from '@/shared/stores/settingsModalStore'
 import { useSortPreferencesStore } from '@/shared/stores/sortPreferencesStore'
 import { switchViewWithTransition } from '@/shared/utils/pageTransition'
 import { OWNED_GAME_SORT_LABEL_KEYS, sortOwnedGames } from '@/shared/utils/sortOwnedGames'
@@ -49,19 +49,24 @@ export const AutoIdlePage = () => {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const account = useSessionStore(state => state.account)
+  const openSettings = useSettingsModalStore(state => state.open)
   const { phase, games, errorCode: gamesErrorCode, refresh } = useGamesList()
   const {
     games: queue,
     isLoading: queueLoading,
     errorCode: queueErrorCode,
     pendingAppIds,
+    isRunning,
     isStarting,
+    isStopping,
     addGame,
+    addGames,
     removeGame,
     reorder,
     setEnabled,
     toggleQueued,
     startNow,
+    stop,
   } = useAutoIdleList()
   const [activeTab, setActiveTab] = useState<AutoIdleTab>('browse')
   const [confirmClearOpen, setConfirmClearOpen] = useState(false)
@@ -87,6 +92,13 @@ export const AutoIdlePage = () => {
 
   const queuedAppIds = useMemo(() => new Set(queue.map(g => g.appId)), [queue])
   const enabledCount = useMemo(() => queue.filter(g => g.enabled).length, [queue])
+  // "Add all" adds what the search currently shows, like the achievement unlocker's button, but
+  // without its confirmation: that one warns about long achievement scans, and adding here has no
+  // downside (games over their max playtime are left out, and only 32 idle at once regardless).
+  const addableGames = useMemo(
+    () => filteredGames.filter(game => !queuedAppIds.has(game.appId)),
+    [filteredGames, queuedAppIds],
+  )
 
   useEffect(() => {
     if (!account) {
@@ -114,14 +126,29 @@ export const AutoIdlePage = () => {
         <TbPlus fontSize={18} />
       </Button>
       <Button
-        isDisabled={enabledCount === 0}
-        isPending={isStarting}
-        variant='primary'
-        onPress={startNow}
+        isIconOnly
+        aria-label={t('common.actions.settings')}
+        variant='secondary'
+        onPress={() => openSettings('autoIdle')}
       >
-        <TbPlayerPlayFilled fontSize={16} />
-        {t('common.actions.start')}
+        <TbSettings fontSize={18} />
       </Button>
+      {isRunning ? (
+        <Button isPending={isStopping} variant='danger-soft' onPress={stop}>
+          <TbPlayerStopFilled fontSize={16} />
+          {t('common.actions.stop')}
+        </Button>
+      ) : (
+        <Button
+          isDisabled={enabledCount === 0}
+          isPending={isStarting}
+          variant='primary'
+          onPress={startNow}
+        >
+          <TbPlayerPlayFilled fontSize={16} />
+          {t('common.actions.start')}
+        </Button>
+      )}
     </>
   )
 
@@ -168,16 +195,33 @@ export const AutoIdlePage = () => {
             }
           >
             {activeTab === 'browse' && (
-              <GameSortSelect
-                isDisabled={games.length === 0}
-                ariaLabel={t('dashboard.inventoryManager.sort.label')}
-                options={sortStyleOptions.map(style => ({
-                  id: style,
-                  label: t(OWNED_GAME_SORT_LABEL_KEYS[style]),
-                }))}
-                value={effectiveSortStyle}
-                onChange={style => setSortStyle('autoIdle', style)}
-              />
+              <div className='flex shrink-0 items-center gap-3'>
+                <Button
+                  isDisabled={addableGames.length === 0}
+                  variant='secondary'
+                  onPress={() =>
+                    addGames(
+                      addableGames.map(game => ({
+                        appId: game.appId,
+                        name: game.name ?? String(game.appId),
+                        enabled: true,
+                      })),
+                    )
+                  }
+                >
+                  {t('dashboard.achievementUnlocker.addAllToQueue')}
+                </Button>
+                <GameSortSelect
+                  isDisabled={games.length === 0}
+                  ariaLabel={t('dashboard.inventoryManager.sort.label')}
+                  options={sortStyleOptions.map(style => ({
+                    id: style,
+                    label: t(OWNED_GAME_SORT_LABEL_KEYS[style]),
+                  }))}
+                  value={effectiveSortStyle}
+                  onChange={style => setSortStyle('autoIdle', style)}
+                />
+              </div>
             )}
             {activeTab === 'queue' && queue.length > 0 && (
               <Button
@@ -231,7 +275,9 @@ export const AutoIdlePage = () => {
             )}
           </TabPanel>
 
-          <GameListTabPanel id='queue'>
+          {/* A plain TabPanel, not GameListTabPanel - the virtualized AutoIdleListGrid owns its own
+              scroll root and back-to-top button. */}
+          <TabPanel className='min-h-0 flex-1 overflow-y-auto p-0' id='queue'>
             {queueLoading ? (
               <GameGridSkeleton />
             ) : queue.length === 0 ? (
@@ -255,7 +301,7 @@ export const AutoIdlePage = () => {
                 onToggleEnabled={setEnabled}
               />
             )}
-          </GameListTabPanel>
+          </TabPanel>
         </TabsRoot>
 
         <AlertDialog isOpen={confirmClearOpen} onOpenChange={setConfirmClearOpen}>

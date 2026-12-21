@@ -568,16 +568,9 @@ fn maybe_start_next_task<'a>(
                 }
             }
             Some("autoIdle") => {
-                let agent_manager = app_handle.state::<AgentManager>();
-                let idling_manager = app_handle.state::<IdlingManager>();
-                let claims = app_handle.state::<idling::claims::IdleClaimsRegistry>();
-                let auto_stop = app_handle.state::<idling::auto_stop::IdleAutoStopRegistry>();
                 match auto_idle::commands::start_auto_idle_games(
                     app_handle.clone(),
-                    agent_manager,
-                    idling_manager,
-                    claims,
-                    auto_stop,
+                    app_handle.state::<auto_idle::rotation::AutoIdleRuntime>(),
                     account.clone(),
                 )
                 .await

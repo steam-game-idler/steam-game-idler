@@ -671,6 +671,10 @@ async fn handle_session_lost(
         .state::<crate::idling::claims::IdleClaimsRegistry>()
         .clear_account(steam_id)
         .await;
+    app_handle
+        .state::<crate::auto_idle::rotation::AutoIdleRuntime>()
+        .deactivate(steam_id)
+        .await;
 
     tracing::warn!(
         account = %account_key,

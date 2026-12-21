@@ -19,6 +19,7 @@ const DOCS_SLUG_BY_TAB: Record<SettingsTab, string> = {
   steamCredentials: 'steam-credentials',
   cardFarming: 'settings/card-farming',
   achievementUnlocker: 'settings/achievement-unlocker',
+  autoIdle: 'settings/auto-idle',
   inventoryManager: 'settings/inventory-manager',
   freeGames: 'settings/free-games',
   gameSettings: 'settings/game-settings',

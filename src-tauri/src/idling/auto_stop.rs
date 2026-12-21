@@ -11,8 +11,10 @@
 //! are "just idling" from the user's perspective (unlike achievement-unlocker/card-farming, which
 //! have their own separate, purpose-built auto-stop caps). This module has no opinion on that scope
 //! itself - it's implied by only ever being called from `commands::toggle_manual_idle` and
-//! `auto_idle::commands::start_auto_idle_games`, never from achievement-unlocker/card-farming's own
-//! claim-replacing call sites.
+//! `auto_idle::rotation` (for each game joining an auto-idle batch), never from
+//! achievement-unlocker/card-farming's own claim-replacing call sites. When an auto-idle game times
+//! out here, auto-idle is told (`AutoIdleRuntime::mark_finished`) so its rotation skips the game for
+//! the rest of the run.
 //!
 //! **Correctness via a generation counter, not cancel handles.** Every start/stop for a given
 //! `(steam_id, app_id, owner)` bumps that triple's generation. A scheduled timer captures its
@@ -34,7 +36,9 @@ use crate::error::AppResult;
 use crate::games::commands::GamesAccount;
 use crate::steam_agent::AgentManager;
 
-use super::claims::IdleClaimsRegistry;
+use crate::auto_idle::rotation::AutoIdleRuntime;
+
+use super::claims::{IdleClaimsRegistry, OWNER_AUTO_IDLE};
 use super::{settings, IdlingManager};
 
 #[derive(Default)]
@@ -119,6 +123,14 @@ impl IdleAutoStopRegistry {
                         minutes,
                         "idling: auto-stopped (max idle time reached)"
                     );
+                    // Auto-idle skips the game for the rest of its run, so a rotation doesn't
+                    // put it straight back - see `auto_idle::rotation`'s doc comment.
+                    if owner == OWNER_AUTO_IDLE {
+                        app_handle
+                            .state::<AutoIdleRuntime>()
+                            .mark_finished(&steam_id, app_id)
+                            .await;
+                    }
                 }
                 Err(e) => {
                     tracing::warn!(app_id, steam_id, owner, error = %e.code(), "idling: auto-stop failed to release app id");

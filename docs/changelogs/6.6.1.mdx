@@ -1,13 +1,20 @@
 ---
 title: 6.6.1
-date: 2026-12-19
-tags: ['New', 'Improved']
+date: 2026-12-21
+tags: ['New', 'Improved', 'Fixed']
 ---
 
 ### New 🎉
 - Added **Linux ARM64** support. Every release now includes ARM64 versions of the `.deb`, `.rpm` and AppImage, and the ARM64 AppImage updates itself like the x86-64 one. [Learn more](<https://steamgameidler.com/docs/get-started/install#linux>)
 - Added badge crafting to the **Inventory Manager**. The new **Badges** tab lists every badge you have a full set of trading cards for, so you can craft it right from SGI and choose how many levels to craft. [Learn more](<https://steamgameidler.com/docs/features/inventory-manager/badge-crafting>)
+- Added a new **Rotate games** feature to the **Settings → Automatic Idler** tab for **Gamer** subscribers. If your queue has more than 32 games, SGI swaps in different games on a schedule you choose, from every 30 minutes to every 24 hours, so every game in your queue gets a turn to idle
+- Added an **Add all to queue** button to the **Automatic Idler**
 
 ### Improved 🚀
 - Improved search features across games lists, the **Achievement Manager**, and **Settings**
 - Search results now have their own **Start Idling** and **Achievement Manager** buttons, so you can start idling a game or open its achievements without leaving search. Right-clicking a result opens the games context menu
+
+### Fixed 🐛
+- Fixed **Card Farming** and the **Achievement Unlocker** sometimes showing a game as running when it wasn't being idled, if SGI was already idling 32 games
+- Fixed games sometimes idling past their **Max Playtime** after being stopped and started again
+- Fixed games from the **Automatic Idler** starting again by themselves after signing out and back in to the same account
