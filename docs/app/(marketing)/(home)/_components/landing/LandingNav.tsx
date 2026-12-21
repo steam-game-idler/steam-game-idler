@@ -16,12 +16,9 @@ const SHEET_GROUPS = [
 ] as const
 
 interface LandingNavProps {
-  /** extra controls shown below md, before the menu button - the docs use it for their search
-   *  trigger, which the docs layout's own mobile header used to hold */
-  actions?: React.ReactNode
   /** content at the top of the phone menu sheet, above the site's own groups - the docs put
-   *  their sections here (DocsSheetTree), so docs pages keep this one menu rather than adding a
-   *  second. Any link clicked inside it closes the sheet. */
+   *  their sections here (DocsSheetTree), so the site menu reaches every docs page too. Any link
+   *  clicked inside it closes the sheet. */
   sheetLead?: React.ReactNode
 }
 
@@ -41,7 +38,7 @@ const iconButtonClass =
  * home page the in-page links scroll smoothly; anywhere else they point back at the home page's
  * sections.
  */
-export default function LandingNav({ actions, sheetLead }: LandingNavProps) {
+export default function LandingNav({ sheetLead }: LandingNavProps) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const onHome = pathname === '/'
@@ -145,7 +142,6 @@ export default function LandingNav({ actions, sheetLead }: LandingNavProps) {
               iconClassName='w-3.5 h-3.5'
               style={{ padding: '0.5rem 1.1rem', fontSize: '0.8125rem' }}
             />
-            {actions && <div className='flex md:hidden items-center'>{actions}</div>}
             <button
               type='button'
               className={`md:hidden ${iconButtonClass}`}

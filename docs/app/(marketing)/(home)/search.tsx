@@ -2,7 +2,7 @@
 
 import type { SharedProps } from 'fumadocs-ui/components/dialog/search'
 import { useEffect, useRef } from 'react'
-import { useDocsSearch } from 'fumadocs-core/search/client'
+import { useStaticSearch } from 'fumadocs-core/search/client'
 import {
   SearchDialog,
   SearchDialogClose,
@@ -25,28 +25,34 @@ export default function DefaultSearchDialog(props: SharedProps) {
   // ZBSearch, and its built-in default (`create({ schema: { _: 'string' } })`, English tokenizer)
   // is exactly what this used to configure by hand. A hand-built DB must come from `zbsearch` to
   // match the index `app/api/search/route.ts` exports — an `@orama/orama` one no longer loads it.
-  const { search, setSearch, query } = useDocsSearch({
-    type: 'static',
-    locale,
-  })
+  const { search, onSearchChange, isLoading, data, error } = useStaticSearch({ locale })
 
   // One `search` event per settled query, with its result count - a 0 is a question the docs
   // don't answer yet, which is the point of tracking this. Deduped so reopening the dialog on the
   // same query doesn't count it again.
   const lastTracked = useRef('')
   const term = search.trim()
-  const results = query.data === 'empty' || !query.data ? 0 : query.data.length
+  // `data` is the last *finished* search, so it only counts once it's for the current term
+  const settled = !isLoading && data?.query.trim() === term
+  const results = settled ? data.items.length : 0
   useEffect(() => {
-    if (query.isLoading || term.length < 2 || term === lastTracked.current) return
+    if (!settled || term.length < 2 || term === lastTracked.current) return
     const timer = setTimeout(() => {
       lastTracked.current = term
       trackEvent('search', { search_term: term, results_count: results })
     }, SEARCH_SETTLE_MS)
     return () => clearTimeout(timer)
-  }, [term, results, query.isLoading])
+  }, [term, results, settled])
 
   return (
-    <SearchDialog search={search} onSearchChange={setSearch} isLoading={query.isLoading} {...props}>
+    <SearchDialog
+      search={search}
+      onSearchChange={onSearchChange}
+      isLoading={isLoading}
+      data={data}
+      error={error}
+      {...props}
+    >
       <SearchDialogOverlay />
       <SearchDialogContent>
         <SearchDialogHeader>
@@ -54,7 +60,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
           <SearchDialogInput />
           <SearchDialogClose />
         </SearchDialogHeader>
-        <SearchDialogList items={query.data !== 'empty' ? query.data : null} />
+        <SearchDialogList />
       </SearchDialogContent>
     </SearchDialog>
   )

@@ -1,0 +1,116 @@
+---
+title: Sign-in
+description: Fix Steam Game Idler sign-in problems - Steam Sign-in or QR codes getting stuck, Local Sign-in not finding accounts, an empty games list, and keyring or Keychain errors.
+---
+
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import MockButton from '@/app/(marketing)/docs/_components/MockButton';
+
+# Sign-in
+
+Not sure which sign-in method you use? See [How to Sign In](/docs/get-started/how-to-sign-in).
+
+## All Systems
+
+<Accordions multiple>
+  <Accordion title="'Steam Sign-in' fails or gets stuck" id="agent-signin-stuck">
+    - Make sure you have an active internet connection
+    - Double check your username and password. If you're not sure, try signing in on [steamcommunity.com](https://steamcommunity.com/) directly first
+    - If using the QR code, make sure you scanned it with the **Steam** mobile app's own QR scanner (top-right icon), not a generic QR app, and approve the prompt on your phone
+    - An unscanned QR code expires after a short time and will automatically refresh itself, so there's no need to reopen the sign-in screen
+    - Close the sign-in window and try again. It can occasionally get stuck on a stale attempt
+
+    What each on-screen error means:
+    - **"Incorrect username or password."** — self-explanatory; Steam doesn't distinguish a wrong username from a wrong password, so double-check both
+    - **"Sign-in request denied in the Steam Mobile app. Please try again."** — appears when **Deny** is tapped (instead of **Approve**) for either a QR sign-in or a 2FA confirmation prompt. This is never auto-retried since it reflects a deliberate choice — just sign in again and tap **Approve** this time
+    - **"Your Steam session isn't active anymore. Please sign in again."** or **"Your Steam ID hasn't been resolved yet. Please try again in a moment."** — usually transient, right after signing in or if the account was signed in elsewhere (see the "Signed in on another device" reconnect prompt). Wait a moment and retry. On Linux, if it keeps happening, see [the keyring entry](#linux-keyring-secret-service)
+    - **"Steam ended this session"** — Steam no longer accepts this account's saved sign-in, which can happen after you change your Steam password or sign out of all devices. SGI stops everything running on that account. Click **Sign in again** and sign back in, then restart what was running. If SGI was closed when this happened, that account simply won't be signed in the next time you open it
+  </Accordion>
+
+  <Accordion title="Signed in, but my games list is empty or incomplete" id="empty-games-list">
+    - Your Steam profile (or at least your **game details**) must be set to **Public** for SGI to read your library. Check this in your Steam profile's privacy settings
+    - Try clicking <MockButton type='content' content='Refresh' /> on the <MockButton type='your-games' /> page
+    - Try toggling **Settings → Debug → Clear Data** as a last resort if the cached games list is stuck (note this signs out every account and clears all local data)
+  </Accordion>
+</Accordions>
+
+## Your System
+
+<OsTabs>
+  <OsTab os="windows">
+    <Accordions multiple>
+      <Accordion title="No Steam accounts show up on the Local Sign-in screen" id="no-accounts">
+        <Only for="local" />
+
+        Local Sign-in reads your locally saved Steam logins to populate the account picker.
+
+        - Make sure the Steam client is installed and that you've logged in to your account(s) through Steam at least once
+        - Open Steam and sign in normally, then restart SGI
+        - If you use **Steam Guard**, complete the login fully (don't cancel at the 2FA prompt) before switching to SGI
+        - If you'd rather not deal with the local Steam client at all, use [Steam Sign-in](/docs/get-started/how-to-sign-in#steam-sign-in) instead
+
+        - **"Couldn't find a local Steam installation."** means SGI couldn't locate Steam at all — confirm it's actually installed
+        - **"Couldn't read this device's saved Steam accounts."** means SGI found Steam but couldn't read its `loginusers.vdf` file. Signing in through the Steam client at least once (as above) regenerates this file
+      </Accordion>
+
+      <Accordion title="Switching Local Sign-in accounts, or launching Steam from SGI, fails" id="local-account-switch-fails">
+        <Only for="local" />
+
+        These errors are all specific to **Local Sign-in**'s account switcher, which works by directly editing your local Steam client's saved login state:
+
+        - **"That account could no longer be found."** — the account was removed from `loginusers.vdf` (e.g. it was signed out of the Steam client entirely) since SGI last read it. Sign in to it through Steam once more, then try switching again
+        - **"Couldn't switch Steam accounts."** — SGI couldn't update the registry value Steam uses to decide which account to auto-login. Make sure Steam is fully closed before switching, and that SGI has normal write access to `HKEY_CURRENT_USER` (try running SGI as administrator once if this persists)
+        - **"Couldn't start the Steam client."** — SGI couldn't launch `steam.exe`. Make sure Steam is installed in a standard location and isn't itself broken (try launching it manually)
+        - **"Couldn't load account details right now."** — a transient failure fetching that account's profile summary from Steam. Retry, or check your internet connection
+      </Accordion>
+
+      <Accordion title="A 'Steam is closed' warning appears while using SGI" id="steam-closed-warning">
+        <Only for="local" />
+
+        This only affects **Local Sign-in** accounts, which depend on the local Steam client staying open and signed in. If Steam closes, is restarted, or you sign out of it while SGI is running, any active idling/farming/unlocking for that account is stopped and this warning appears until Steam is running and signed in again.
+
+        - Reopen the Steam client and make sure you're signed in to the same account
+        - This doesn't affect [Steam Sign-in](/docs/get-started/how-to-sign-in#steam-sign-in) accounts, since they don't need a local Steam client at all
+
+        You may also see this as **"Steam isn't running. Please start Steam and try again."** on a specific action (starting idling, unlocking an achievement, etc.) rather than as a standing banner — same cause, same fix. If Steam is open but you see **"Steam is open but isn't signed in yet. Sign in to Steam, or wait for it to finish starting, then try again."**, Steam is still starting up or is on its sign-in screen — sign in, wait for your library to load, then try again.
+      </Accordion>
+    </Accordions>
+  </OsTab>
+
+  <OsTab os="linux">
+    <Accordions multiple>
+      <Accordion title="Sign-in fails or 'Your Steam session isn't active anymore' error" id="linux-keyring-secret-service">
+        SGI securely saves your session using your OS's built-in keyring. If your Linux setup doesn't have one running or SGI can't access it, you will need to fix this on your system, since SGI can't install or unlock it for you.
+
+        - **GNOME desktops** (Ubuntu, Fedora Workstation, etc.): usually works automatically. If not, install it and log back in:
+          ```bash
+          sudo apt install gnome-keyring   # Ubuntu/Debian
+          sudo dnf install gnome-keyring   # Fedora
+          ```
+        - **KDE Plasma desktops** (Kubuntu, Fedora KDE, etc.): go to **System Settings → KDE Wallet** and enable **"Enable the KDE Wallet subsystem"**
+        - **Minimal desktops/tiling window managers** (Sway, i3, Hyprland, etc.): install it, then set it to start with your session — check your window manager's documentation for how to autostart it
+          ```bash
+          sudo pacman -S gnome-keyring   # Arch-based
+          ```
+        - **Bazzite and similar handheld/console distros**: sign in from **Desktop Mode**, not **Gaming Mode** — Gaming Mode's console-style session doesn't reliably support the keyring, which is a known limitation of that mode, not an SGI bug
+
+        Already installed but still failing? It's likely locked or not running for your current session, rather than missing:
+
+        - **GNOME**: open **Passwords and Keys** from your app menu. If the "Login" keyring shows a lock icon, click it and unlock with your password
+        - **KDE Plasma**: open **KWallet Manager** (search "wallet" in your app menu) and unlock your wallet
+        - **Auto-login users** (no password at your login screen): your keyring can't auto-unlock without a login password to unlock it with, so it stays locked every session. Unlock it manually as above each time, or open your keyring/wallet app and set it to use a blank password so it unlocks automatically
+        - **Minimal desktops/tiling window managers**: if you just installed `gnome-keyring`, it still won't be running until your next login (or your session's autostart config is set up) — log out and back in, or start it once with `gnome-keyring-daemon --start --components=secrets` before relaunching SGI
+      </Accordion>
+    </Accordions>
+  </OsTab>
+
+  <OsTab os="macos">
+    <Accordions multiple>
+      <Accordion title="macOS asks for my password to let SGI use the keychain" id="macos-keychain-prompt">
+        SGI keeps your Steam session in the macOS Keychain. Because SGI isn't signed with an Apple Developer certificate, macOS treats each new version as a different app, so the first launch after an update can ask whether **Steam Game Idler** may use its saved keychain item. Enter your Mac password and click **Always Allow**. You won't be asked again until the next update.
+
+        If you click **Deny**, SGI can't read your saved session. Quit SGI and open it again to get the prompt back.
+      </Accordion>
+    </Accordions>
+  </OsTab>
+</OsTabs>

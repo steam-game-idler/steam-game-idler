@@ -1,0 +1,49 @@
+---
+title: Performance
+description: Fix Steam Game Idler using high CPU or memory, or feeling slow - including WebKitGTK versions and reduced animations on Linux.
+---
+
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
+# Performance
+
+<Accordions multiple>
+  <Accordion title="SGI is using high CPU or memory" id="high-cpu-memory">
+    - If using **Local Sign-in**, idling many games simultaneously spawns a separate helper process per game. This is normal, but idling a very large number of games at once will increase resource usage. **Steam Sign-in** accounts idle through one shared session instead, which uses noticeably less
+    - Check **Task Manager** to confirm whether the usage comes from `steam-game-idler.exe`, `SteamUtility.exe` or `webview2.exe` processes
+    - Update to the latest version, as performance fixes are released regularly. See the [Changelog](/changelog)
+  </Accordion>
+
+  <Accordion title="SGI feels slow or unresponsive" id="sgi-slow">
+    - A large Steam library (thousands of games) can make initial loading slower. Give it a moment on first launch after sign-in
+    - Running several **Steam Sign-in** accounts at once (see [Multi-Account](/docs/get-started/multi-account)) uses more memory and network than a single account. Reduce the number of concurrently signed-in accounts if resources are tight
+    - Check the log file ([Debug Settings](/docs/settings/debug)) for repeated errors that may indicate a stuck background task
+    - On Linux, also see the entry below
+  </Accordion>
+
+  <Accordion title="SGI feels slow, or some animations are turned off" id="linux-appimage-lag">
+    <Only for="linux" />
+
+    SGI draws its interface with WebKitGTK, and how smooth it feels depends on which version is running. WebKitGTK 2.52 or newer runs smoothly. Older versions — for example on Ubuntu 22.04, Linux Mint 21 or Debian 12 — are noticeably slower, so SGI automatically turns off some decorative animations and background effects there to keep it usable. There's nothing to change in SGI's settings.
+
+    `.deb`/`.rpm` installs always use your system's WebKitGTK. The AppImage (v6.2.9 and later) uses it too when it's installed, and otherwise falls back to an older built-in copy. AppImages before v6.2.9 always used the built-in copy, so update SGI first.
+
+    To get the smoothest experience:
+
+    1. **Check your WebKitGTK version** in a terminal:
+       - Debian/Ubuntu: `dpkg -l libwebkit2gtk-4.1-0`
+       - Fedora: `rpm -q webkit2gtk4.1`
+       - Arch: `pacman -Q webkit2gtk-4.1`
+
+       If nothing is found, it isn't installed (this only matters for the AppImage).
+    2. **Install or update it** with your system's normal update tool:
+       - Debian/Ubuntu: `sudo apt update && sudo apt install libwebkit2gtk-4.1-0`
+       - Fedora: `sudo dnf install webkit2gtk4.1`
+       - Arch: `sudo pacman -Syu webkit2gtk-4.1`
+    3. **Fully quit SGI** (tray icon → **Quit**) and open it again.
+
+    If your distro's newest version is still below 2.52 (Ubuntu 22.04, Linux Mint 21 and Debian 12 don't offer 2.52), SGI keeps working normally with reduced animations. Upgrading to a newer release of your distro is the only way to get 2.52 there; we don't recommend installing WebKitGTK from third-party sources.
+
+    To confirm which version SGI is actually using, look for the `platform: linux webview runtime` line near the start of each session in the log file ([Debug Settings](/docs/settings/debug)).
+  </Accordion>
+</Accordions>

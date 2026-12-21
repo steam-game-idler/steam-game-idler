@@ -1,0 +1,95 @@
+---
+title: Troubleshooting
+description: Fix common Steam Game Idler problems with installing, signing in, idling, card farming, achievements and updates on Windows, Linux and macOS.
+icon: TbTool
+---
+
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+import TroubleshootingAnchorRedirect from '@/app/(marketing)/docs/_components/TroubleshootingAnchorRedirect';
+
+<TroubleshootingAnchorRedirect />
+
+# Troubleshooting
+
+These pages cover common issues and their solutions when using Steam Game Idler. Where a fix depends on your operating system, pick it once in any **Windows / Linux / macOS** tab and every page will remember it.
+
+<Callout type="info">
+    Always check the [FAQ](/docs/faq) section first, as many common questions are answered there
+</Callout>
+
+## Preliminary Checks
+
+<Steps>
+  <Step>
+    ### Check System Requirements
+    - Windows 10/11, Linux (64-bit, x86 or ARM) or macOS 12+ (Apple Silicon)
+    - Internet connection
+    - Steam client installed and running (only required if you use [Local Sign-in](/docs/get-started/how-to-sign-in#local-sign-in), which is Windows-only — Linux and macOS support Steam Sign-in only)
+  </Step>
+
+  <Step>
+    ### Verify Your Sign-In
+    - If using [Steam Sign-in](/docs/get-started/how-to-sign-in#steam-sign-in), make sure you completed any Steam Guard prompt fully
+    - If using [Local Sign-in](/docs/get-started/how-to-sign-in#local-sign-in), make sure the Steam client is running and you're signed in to at least one account
+    - Your Steam profile is set to public (required for some features regardless of sign-in method)
+  </Step>
+
+  <Step>
+    ### Check SGI Installation
+    - SGI is installed in the default location
+    - You're running the latest version
+    - Windows Defender/antivirus isn't blocking SGI
+  </Step>
+</Steps>
+
+## Find Your Issue
+
+<Cards>
+  <Card title="Install, Startup & Updates" href="/docs/troubleshooting/install-and-startup">
+    SGI won't install, open, show its window or update. Antivirus, Linux packages, macOS security prompts
+  </Card>
+  <Card title="Sign-in" href="/docs/troubleshooting/sign-in">
+    Steam Sign-in gets stuck, Local Sign-in can't find accounts, your games list is empty, keyring and Keychain issues
+  </Card>
+  <Card title="Idling" href="/docs/troubleshooting/idling">
+    Games won't idle, don't show as in-game, or stop by themselves
+  </Card>
+  <Card title="Card Farming & Inventory" href="/docs/troubleshooting/card-farming-and-inventory">
+    Steam Community session errors, Family View, card drops, Marketplace listings
+  </Card>
+  <Card title="Achievements" href="/docs/troubleshooting/achievements">
+    Achievements won't load or change, unsupported games, Achievement Unlocker and Import Timings
+  </Card>
+  <Card title="Free Games" href="/docs/troubleshooting/free-games">
+    Checking, claiming and auto-redeeming free games
+  </Card>
+  <Card title="Settings & Data" href="/docs/troubleshooting/settings-and-data">
+    Settings that reset, API key, license key and background image errors, where SGI keeps its data
+  </Card>
+  <Card title="Performance" href="/docs/troubleshooting/performance">
+    High CPU or memory use, SGI feeling slow
+  </Card>
+</Cards>
+
+## Getting Help
+
+<Callout type="info">
+    Most errors show plain text like the ones quoted throughout these pages. If you instead see a generic message like `Something went wrong... (some_error_code)` with a code that isn't mentioned anywhere here, it's likely an edge case SGI didn't anticipate rather than something you can fix yourself — please report it (include the code) rather than searching for a workaround
+</Callout>
+
+If these troubleshooting steps don't solve your issue:
+
+1. **Check the [FAQ](/docs/faq)** for additional solutions
+2. **Search existing issues** on the [GitHub repository](https://github.com/zevnda/steam-game-idler/issues)
+3. **Create a new issue** with:
+   - Detailed description of the problem
+   - Steps to reproduce
+   - Your system information (OS/version, Steam version)
+   - Which sign-in method you're using (Steam Sign-in or Local Sign-in)
+   - Relevant log file excerpts
+   - Screenshots if applicable
+
+<Callout type="info">
+    When reporting issues, never share your Steam credentials or personal information
+</Callout>

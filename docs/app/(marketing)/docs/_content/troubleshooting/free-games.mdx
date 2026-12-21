@@ -1,0 +1,33 @@
+---
+title: Free Games
+description: Fix Steam Game Idler free games problems - checking Steam for free games, Steam Store sign-in for auto-redeem, and claims that fail.
+---
+
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import MockButton from '@/app/(marketing)/docs/_components/MockButton';
+
+# Free Games
+
+<Accordions multiple>
+  <Accordion title={`"Couldn't check Steam for free games right now"`} id="free-games-scrape-fails">
+    This means SGI couldn't fetch or parse Steam's current free-games listings, which usually means Steam's storefront is temporarily unreachable or changed in a way SGI's scraper doesn't recognize yet.
+
+    - Check your internet connection and try again in a few minutes
+    - If this keeps happening across multiple sessions, it's worth reporting as a bug — see [Getting Help](/docs/troubleshooting#getting-help)
+  </Accordion>
+
+  <Accordion title={`"Couldn't sign in/out of the Steam Store" (Gamer tier auto-redeem)`} id="free-games-store-signin-fails">
+    Auto-redemption (Gamer tier) needs its own signed-in Steam Store session, separate from your SGI sign-in.
+
+    - **"Couldn't sign in to the Steam Store. Please try again."** or **"Couldn't sign out of the Steam Store. Please try again."** — retry from <MockButton type='context-cog' content='Settings → Free Games' />. If it keeps failing, sign out and back in again to refresh the session
+    - Manual claiming (the **Claim** button on the Free Games page) doesn't need this session and still works if auto-redeem is broken
+  </Accordion>
+
+  <Accordion title={`"Couldn't claim this game. It may no longer be free, or you may already own it"`} id="free-games-claim-fails">
+    This isn't a bug — it means the claim itself was rejected by Steam, most commonly because:
+
+    - The game stopped being free between SGI listing it and you clicking **Claim** (free-game promotions can end abruptly)
+    - You already own the game on this account
+    - Check your library to confirm — if the game is missing and still shows as free on Steam directly, try claiming again
+  </Accordion>
+</Accordions>

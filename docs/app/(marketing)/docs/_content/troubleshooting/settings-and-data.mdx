@@ -1,0 +1,85 @@
+---
+title: Settings & Data
+description: Fix Steam Game Idler settings that reset, Steam Web API key, license key and background image errors, fully reset SGI, and find where it stores its data.
+---
+
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import MockButton from '@/app/(marketing)/docs/_components/MockButton';
+
+# Settings & Data
+
+<Accordions multiple>
+  <Accordion title="Where does SGI store its data?" id="data-location">
+    SGI keeps its settings, cache and `logs` folder in one place. Click <MockButton type='open-settings-file' /> in [Debug Settings](/docs/settings/debug) to open it, or find it here:
+
+    <OsTabs>
+      <OsTab os="windows">
+        `%appdata%\com.zevnda.steam-game-idler\` for the installed version. The portable version keeps its data in its own folder, next to `Steam Game Idler.exe`.
+      </OsTab>
+
+      <OsTab os="linux">
+        `~/.local/share/com.zevnda.steam-game-idler`, with the same layout as on Windows.
+      </OsTab>
+
+      <OsTab os="macos">
+        `~/Library/Application Support/com.zevnda.steam-game-idler`, with the same layout as on Windows. Your Steam session is stored in the macOS Keychain, so there's no keyring to set up like on Linux.
+      </OsTab>
+    </OsTabs>
+  </Accordion>
+
+  <Accordion title="My settings reset, or SGI behaves like a fresh install" id="settings-reset">
+    SGI stores app-wide settings in one `settings.json`, plus a separate file per feature (Achievement Unlocker, Card Farming, Inventory Manager, Free Games) for each signed-in Steam account. If any of these files becomes corrupted or unreadable, SGI falls back to that file's defaults automatically rather than failing to start.
+
+    - Click <MockButton type='open-settings-file' /> in [Debug Settings](/docs/settings/debug) to locate your settings folder
+    - If you have a previously exported settings backup, re-import it (see [Export Settings](/docs/settings/debug#export-settings))
+    - Switching accounts in SGI loads separate per-feature settings files for that account. This is expected, not a bug
+
+    Any error mentioning it "couldn't read or write" a specific cache/settings file (games, favorites, automatic idler, achievement unlocker queue/settings/order, card farming, inventory manager, free games) follows this same self-healing pattern — SGI resets just that one file to defaults rather than failing to start.
+  </Accordion>
+
+  <Accordion title="Steam Web API key errors" id="api-key-errors">
+    These appear when adding your own [Steam Web API key](https://steamcommunity.com/dev/apikey) override under <MockButton type='context-cog' content='Settings → General' />:
+
+    - **"Steam rejected that API key. Double-check it and try again."** — the key itself is invalid. Generate a fresh one from Steam and re-paste it
+    - **"Couldn't access the Windows Credential Manager to store your API key."** — SGI couldn't save the key to your OS's secure credential store. This can happen if the credential store service isn't running, or (on Linux) if no keyring is set up — see [Sign-in fails or 'Your Steam session isn't active anymore' error](/docs/troubleshooting/sign-in#linux-keyring-secret-service) for the same underlying fix
+  </Accordion>
+
+  <Accordion title="Custom background image won't upload" id="background-image-invalid">
+    **"That image couldn't be used - check the file type and size and try again."** means the file you picked under <MockButton type='context-cog' content='Settings → Customization' /> failed validation.
+
+    - Use a standard image format (PNG, JPG/JPEG, or WebP)
+    - Try a smaller file if it's a very large/high-resolution image
+  </Accordion>
+
+  <Accordion title="License key won't activate" id="license-key-activation-fails">
+    **"Couldn't activate this license key. Check that it's correct and try again."** means Steam Game Idler's licensing server rejected the key you entered under <MockButton type='context-cog' content='Settings → Subscription' />.
+
+    - Double-check you copied the entire key with no extra spaces
+    - Make sure you have an active internet connection
+    - If the key was already active on another device, activating it here prompts a transfer confirmation instead of this error — this error means the key itself wasn't recognized
+    - If you're confident the key is correct and this persists, see [Getting Help](/docs/troubleshooting#getting-help)
+  </Accordion>
+
+  <Accordion title="How do I fully reset SGI?" id="full-reset">
+    <Steps>
+      <Step>
+        ### Try Reset Settings first
+        Click <MockButton type='reset-settings' /> in <MockButton type='context-cog' content='Settings → Debug' />. This restores defaults without touching your games list or cached data
+      </Step>
+
+      <Step>
+        ### Use Clear Data for a full wipe
+        Click <MockButton type='clear-data' /> in <MockButton type='context-cog' content='Settings → Debug' />. This removes all locally stored data and signs out every account
+        <Callout type="warn">
+          This is irreversible and will require you to sign in and reconfigure SGI again. Your Steam account and library are not affected.
+        </Callout>
+      </Step>
+
+      <Step>
+        ### Manual reset
+        If SGI won't open at all, close it completely and delete its data folder (see [Where does SGI store its data?](#data-location)), then relaunch
+      </Step>
+    </Steps>
+  </Accordion>
+</Accordions>

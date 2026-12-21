@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* the docs' Spacious layout (docs/layout.tsx) - not part of Fumadocs' preset */
+@import 'fumadocs-ui/css/generated/spacious.css';
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
@@ -3385,122 +3387,57 @@ button[aria-label='Copy Link'] {
   z-index: 31;
 }
 
-/* Sidebar: no panel or edge line - it sits on the page's own black, like the marketing pages'
-   columns. Only the collapsed hover-peek, which genuinely floats, gets a surface. */
-#nd-sidebar {
-  background: transparent;
-  border-color: transparent;
+/* On docs pages the bar (and the phone menu sheet, whose top row is the bar's twin) takes the
+   Spacious layout's card colour, so it reads as one surface with the frame around the page panel
+   instead of a black band above it. */
+.docs-shell :is(.landing-header, .landing-sheet) {
+  background: var(--color-fd-card);
 }
 
-#nd-sidebar[data-collapsed='true'] {
-  background: var(--docs-surface);
-  border-color: var(--docs-outline);
-  border-radius: 20px;
-}
+/* Phone nav hide-on-scroll (docs/_components/useHideNavOnScroll.ts): while the reader scrolls
+   down, the site bar slides up out of view, and everything pinned under it - the docs' phone
+   navbar and the page panel's rounded top edge (the zero-height toc-popover row, which Spacious
+   gives no id) - slides up by the same height so nothing is left floating below an empty band.
+   The frame drawn from that row (its only child div, an absolute outline sized to the screen
+   below the bars) grows by the same height in step, so its bottom edge stays on the screen's
+   bottom instead of rising into view as a band. */
+@media (max-width: 767px) {
+  .docs-shell :is(.landing-header, #nd-subnav, [class*='grid-area:toc-popover']) {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
-/* Collapsed sidebar (md+): DocsCollapsedRail's pill replaces Fumadocs' own two-icon panel. It sits
-   where that panel did (the page content already leaves room for it) and steps aside while the
-   hover-peeked sidebar covers that corner. */
-.docs-shell [data-sidebar-panel] {
-  display: none;
-}
+  .docs-shell [class*='grid-area:toc-popover'] > div {
+    transition: height 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
 
-.docs-rail {
-  position: fixed;
-  top: calc(var(--fd-docs-row-3) + 12px);
-  left: 16px;
-  z-index: 20;
-  display: none;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid var(--docs-outline);
-  background: rgba(10, 10, 12, 0.94);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(-8px);
-  transition:
-    opacity 200ms ease,
-    transform 200ms ease,
-    visibility 0s linear 200ms;
-}
+  html[data-docs-nav-hidden]
+    .docs-shell
+    :is(.landing-header, #nd-subnav, [class*='grid-area:toc-popover']) {
+    transform: translateY(calc(-1 * var(--fd-banner-height)));
+  }
 
-@media (min-width: 768px) {
-  .docs-rail {
-    display: flex;
+  html[data-docs-nav-hidden] .docs-shell [class*='grid-area:toc-popover'] > div {
+    height: calc(100dvh - var(--fd-header-height) - 100%);
   }
 }
 
-.docs-rail--on {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition:
-    opacity 250ms ease,
-    transform 250ms ease;
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .docs-shell
+    :is(
+      .landing-header,
+      #nd-subnav,
+      [class*='grid-area:toc-popover'],
+      [class*='grid-area:toc-popover'] > div
+    ) {
+    transition: none;
+  }
 }
 
-.docs-shell:has(#nd-sidebar[data-hovered='true']) .docs-rail--on {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 150ms ease,
-    visibility 0s linear 150ms;
-}
-
-.docs-rail__btn,
-.docs-rail__search {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  border-radius: 999px;
-  color: var(--color-text-muted);
-  transition:
-    color 150ms ease,
-    background-color 150ms ease;
-}
-
-.docs-rail__btn {
-  justify-content: center;
-  width: 34px;
-}
-
-.docs-rail__search {
-  gap: 8px;
-  padding: 0 6px 0 12px;
-  font-size: 13px;
-}
-
-:is(.docs-rail__btn, .docs-rail__search):hover {
-  color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.docs-rail__sep {
-  width: 1px;
-  height: 18px;
-  margin-inline: 2px;
-  background: var(--docs-outline);
-}
-
-.docs-rail__keys {
-  display: inline-flex;
-  gap: 2px;
-  margin-left: 6px;
-}
-
-.docs-rail__keys kbd {
-  padding: 1px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--docs-outline);
-  background: #000;
-  font-family: var(--font-mono), monospace;
-  font-size: 11px;
-  line-height: 18px;
+/* Sidebar: no panel or edge line of its own - it sits on the layout's card tone, the same surface
+   as the frame around the page panel and the nav bar above it. */
+#nd-sidebar {
+  background: transparent;
+  border-color: transparent;
 }
 
 /* items read as the nav bar's links: rounded, muted, white on a faint fill when current */
@@ -3539,30 +3476,6 @@ button[aria-label='Copy Link'] {
   background: var(--docs-surface-hover);
 }
 
-/* An always-visible scrollbar. Fumadocs' Radix scroll area (type "scroll") unmounts its own
-   scrollbar whenever you aren't scrolling, so it can't be kept on screen with CSS - instead the
-   viewport's native scrollbar comes back (Radix hides it with an injected stylesheet), themed like
-   the marketing pages' own page scrollbar, and the Radix one is hidden so there's only ever one. */
-:is(#nd-sidebar, #nd-sidebar-mobile) [data-radix-scroll-area-viewport] {
-  scrollbar-width: thin;
-  scrollbar-color: #2e2e33 transparent;
-}
-
-/* older WebKit (no standard scrollbar properties) */
-:is(#nd-sidebar, #nd-sidebar-mobile) [data-radix-scroll-area-viewport]::-webkit-scrollbar {
-  display: block;
-  width: 8px;
-}
-
-:is(#nd-sidebar, #nd-sidebar-mobile) [data-radix-scroll-area-viewport]::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: #2e2e33;
-}
-
-:is(#nd-sidebar, #nd-sidebar-mobile) [data-radix-scroll-area-viewport] ~ [data-orientation] {
-  display: none;
-}
-
 /* Section headers ("Get Started", "Features"...) in the marketing nav sheet's group-label style
    (LandingNav), so a header can't be mistaken for a page or folder - those stay sentence case and
    pill-shaped on hover. Fumadocs renders these separators as the sidebar's only <p>s. */
@@ -3581,239 +3494,11 @@ button[aria-label='Copy Link'] {
   margin-top: 0.25rem;
 }
 
-/* ── Sidebar, grouped-card variant (.docs-sidebar-cards on the shell). The site's phone menu
-   sheet (.sheet-group/.sheet-link) as a docs sidebar: each section's pages sit on one rounded card
-   with a quiet rule between rows, the label above it, and a chevron that slides in on hover.
-   Fumadocs renders the tree flat - labels (<p>), pages (<a>) and folders (<div>) are siblings -
-   so the "card" is drawn per row: every row gets the surface, and only the first row after a
-   label and the last row before the next one round their corners. */
-.docs-sidebar-cards {
-  --docs-row-x: 14px;
-}
-
-.docs-sidebar-cards :is(#nd-sidebar, #nd-sidebar-mobile) p {
-  padding-inline: var(--docs-row-x);
-  margin-top: 1.6rem;
-  margin-bottom: 0.6rem;
-}
-
-.docs-sidebar-cards :is(#nd-sidebar, #nd-sidebar-mobile) p:first-child {
-  margin-top: 0.25rem;
-}
-
-/* every top-level row: page or folder */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  > div
-  > :is(a, div) {
-  background: var(--docs-surface);
-  border-radius: 0;
-}
-
-/* the rule between rows, inset like the sheet's */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  > div
-  > :is(a, div)
-  + :is(a, div) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  /* rows must touch, but the tree root has Fumadocs' 2px gap as a layered !important utility,
-     which an unlayered rule can't override (layered !important wins) - so cancel it here */
-  margin-top: -2px;
-}
-
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  > div
-  > :is(p + a, p + div, :first-child) {
-  border-top-left-radius: 16px;
-  border-top-right-radius: 16px;
-}
-
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  > div
-  > :is(a, div):is(:has(+ p), :last-child) {
-  border-bottom-left-radius: 16px;
-  border-bottom-right-radius: 16px;
-}
-
-/* a folder clips its own trigger/children to the card's corners */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  > div
-  > div {
-  overflow: hidden;
-}
-
-/* rows: taller, square inside the card (the card supplies the corners), and touching - the
-   "Fumadocs step styles" rule above gives every sidebar item 3px of vertical margin */
-.docs-sidebar-cards :is(#nd-sidebar, #nd-sidebar-mobile) :is(a, button)[data-active] {
-  margin-block: 0;
-  border-radius: 0;
-  padding-block: 10px;
-  padding-inline-end: var(--docs-row-x);
-}
-
-/* top-level rows and folder triggers start at the card's text inset (nested rows keep
-   Fumadocs' depth-based inline offset) */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  > div
-  > a,
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  > div
-  > div
-  > :is(a, button) {
-  padding-inline-start: var(--docs-row-x) !important;
-}
-
-/* hover - restated here for the same specificity reason as the active row below */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  :is(a, button)[data-active]:not([data-active='true']):hover {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-/* current page, at any depth: a filled row with the rainbow along its edge. Painted as a
-   background layer, not an inset box-shadow - the row divider above already uses box-shadow and
-   would override it. Includes the viewport attribute purely for specificity: it has to beat the
-   "every top-level row" surface rule above, or top-level pages lose the indicator. */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  a[data-active='true'] {
-  /* the drifting rainbow edge - see sgi-edge-cycle */
-  background:
-    var(--sgi-rainbow) left top / 2px 160px repeat-y,
-    rgba(255, 255, 255, 0.06);
-  animation: sgi-edge-cycle 8s linear infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sheet-link[aria-current='page'],
   :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active='true'],
   :is(#nd-sidebar, #nd-sidebar-mobile) a[data-active='true']::before {
     animation: none;
-  }
-}
-
-/* the sheet-link chevron: plain pages only (folders already have their own), slides in on hover */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  > div
-  > a::after,
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  [data-state]
-  > div
-  > div
-  > a::after {
-  content: '';
-  width: 14px;
-  height: 14px;
-  margin-inline-start: auto;
-  flex-shrink: 0;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  opacity: 0;
-  transform: translateX(-4px);
-  transition:
-    opacity 150ms ease,
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  a:hover::after {
-  opacity: 0.6;
-  transform: none;
-}
-
-/* Folders show + / − (closed / open) instead of Fumadocs' rotating chevron. The chevron
-   (svg[data-icon]) is hidden and the mark drawn as a masked ::after on the folder's row (its link
-   or its toggle button), keyed off the folder's own [data-state]. */
-:is(#nd-sidebar, #nd-sidebar-mobile) [data-state] > :is(a, button) > svg[data-icon] {
-  display: none;
-}
-
-:is(#nd-sidebar, #nd-sidebar-mobile) [data-state] > :is(a, button)::after {
-  content: '';
-  width: 14px;
-  height: 14px;
-  margin-inline-start: auto;
-  flex-shrink: 0;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-:is(#nd-sidebar, #nd-sidebar-mobile) [data-state='open'] > :is(a, button)::after {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
-}
-
-/* Fumadocs' own tree marks - the grey line down an open folder and the 1px blue tick on its
-   active child - would double up with the row indicator above, so the cards drop them */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  :is(a, div)::before {
-  content: none;
-}
-
-/* an open folder's pages: a recessed strip inside the card, no rules between them */
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  [data-state='open']
-  > div {
-  background: rgba(0, 0, 0, 0.35);
-  padding-block: 4px;
-}
-
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  [data-state]
-  > div
-  > div {
-  gap: 0;
-}
-
-.docs-sidebar-cards
-  :is(#nd-sidebar, #nd-sidebar-mobile)
-  [data-radix-scroll-area-viewport]
-  [data-state]
-  > div
-  a[data-active] {
-  padding-block: 8px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .docs-sidebar-cards
-    :is(#nd-sidebar, #nd-sidebar-mobile)
-    [data-radix-scroll-area-viewport]
-    a::after {
-    transition: none;
-    transform: none;
   }
 }
 
@@ -3957,13 +3642,6 @@ button[aria-label='Copy Link'] {
   :is(#nd-toc, .blog-toc) [data-toc-thumb] {
     transition: none;
   }
-}
-
-/* the phones' "on this page" bar: a solid strip under the band, no blur, no rule */
-.docs-shell [class*='grid-area:toc-popover'] > div {
-  border-color: transparent;
-  background: #000;
-  backdrop-filter: none;
 }
 
 /* ── Page */

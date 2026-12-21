@@ -1,5 +1,5 @@
+import { DocsBody, DocsPage } from 'fumadocs-ui/layouts/spacious/page'
 import { createRelativeLink } from 'fumadocs-ui/mdx'
-import { DocsBody, DocsPage } from 'fumadocs-ui/page'
 import { notFound } from 'next/navigation'
 import TocHead from '@/app/(marketing)/_components/TocHead'
 import { source } from '@/lib/source'
@@ -24,6 +24,11 @@ export default async function Page(props: PageProps) {
       full={page.data.full}
       // the footer slot only hosts TocHead's marker, inside #nd-toc - the head itself is CSS
       tableOfContent={{ style: 'clerk', footer: <TocHead /> }}
+      // No "on this page" bar on phones - it only repeated the page title under the docs' navbar.
+      // Phones-only: the desktop TOC column (and its dropdown on narrower desktops) is
+      // `tableOfContent` above. The page panel's frame lives in the same grid row but is drawn
+      // separately, so it stays.
+      tableOfContentPopover={{ enabled: false }}
     >
       <DocsBody>
         {/* eslint-disable-next-line */}

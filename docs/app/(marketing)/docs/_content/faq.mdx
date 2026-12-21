@@ -19,7 +19,7 @@ import { Accordions } from 'fumadocs-ui/components/accordion';
     if ('section' in faq) {
       if (currentFaqs.length > 0) {
         sections.push(
-          <Accordions type="multiple" key={'faqs-' + currentSection}>
+          <Accordions multiple key={'faqs-' + currentSection}>
             {currentFaqs}
           </Accordions>
         );
@@ -42,7 +42,7 @@ import { Accordions } from 'fumadocs-ui/components/accordion';
   });
   if (currentFaqs.length > 0) {
     sections.push(
-      <Accordions type="multiple" key={'faqs-last'}>
+      <Accordions multiple key={'faqs-last'}>
         {currentFaqs}
       </Accordions>
     );
