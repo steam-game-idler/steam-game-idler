@@ -1,6 +1,6 @@
 [package]
 name = "steam-game-idler"
-version = "6.6.0"
+version = "6.6.1"
 authors = ["zevnda"]
 license = "Elastic-2.0"
 repository = "https://github.com/zevnda/steam-game-idler"
