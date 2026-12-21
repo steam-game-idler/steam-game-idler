@@ -1,0 +1,67 @@
+---
+title: Idling
+description: Fix Steam Game Idler idling problems - games that won't start idling, don't show as in-game on Steam, stop by themselves, or sign you out of Steam.
+---
+
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import MockButton from '@/app/(marketing)/docs/_components/MockButton';
+
+# Idling
+
+<Accordions multiple>
+  <Accordion title="A game won't start idling" id="idle-wont-start">
+    - If using **Local Sign-in**, make sure the Steam client is running and you're signed in to the same account you're using in SGI
+    - Make sure the game is actually owned on this account. SGI can't idle games you don't own
+    - Check the log file (<MockButton type='view-log-file' /> in [Debug Settings](/docs/settings/debug)) for a "Failed to start idling" message
+    - If you recently reinstalled SGI, make sure `SteamUtility.exe` wasn't removed by your antivirus (see [Antivirus or Windows Defender is blocking SGI](/docs/troubleshooting/install-and-startup#antivirus-blocking))
+    - Close and reopen SGI, then try idling the game again
+
+    <Only for="local" /> SGI tells you the specific reason when Steam itself refuses the game:
+
+    - **"The Steam account signed in on this PC doesn't own this game."** — the Steam client is signed in to a different account than the one you use in SGI, or the game is no longer in your library
+    - **"Steam wouldn't load this game right now. If it's shared through Steam Families, another user may be playing it. Try again once they've stopped."** — a family-shared game is locked while someone else in your family is playing it. It becomes available again as soon as they stop
+    - **"Your Steam client is out of date. Restart Steam so it can update, then try again."** — fully exit Steam from its tray icon and start it again
+
+    If you see **"Couldn't start idling this game."**, the idle process closed without saying why — check the log file for the underlying reason (it's usually one of the causes listed here).
+  </Accordion>
+
+  <Accordion title="A game shows as idling in SGI but Steam doesn't show it as 'Currently in game'" id="idle-not-reflected">
+    - Give it a minute, since there's a short delay before Steam's status updates
+    - Make sure Steam itself is online (not in **Offline Mode**), as idling relies on Steam's servers being reachable
+    - If using **Local Sign-in**, restarting Steam (not SGI) while a game is idling can desync the status. Stop and restart idling for that game
+  </Accordion>
+
+  <Accordion title="Idling stops by itself" id="idle-stops">
+    - Make sure your PC isn't going to sleep. Adjust your power settings so it stays awake while idling
+    - If using **Local Sign-in**, Steam will stop "in-game" status if you launch the same game manually, or if Steam restarts/updates in the background
+    - Check the log file for errors around the time idling stopped
+  </Accordion>
+
+  <Accordion title="Steam signed me out while SGI was idling" id="steam-signed-out-while-idling">
+    Steam only lets one session on your account count as playing at a time, and SGI holds that spot while it idles. Pressing **Play** in your Steam library is safe, because Steam warns you first and SGI pauses if you choose to continue. An app that starts another way, such as from its own exe, its tray icon or with Windows, can skip that warning. Steam may then sign out the Steam client on that PC and show **Refresh sign in** with "This account logged in on another computer". Wallpaper Engine is one app reported to cause this.
+
+    To avoid it:
+
+    - Stop idling in SGI before you start that app
+    - Or start it with **Play** in your Steam library and choose to continue when Steam says the account is already playing. SGI resumes idling about a minute after you stop
+    - If the app starts with Windows, turn that off while you use SGI to idle
+
+    If it has already happened, sign back in to Steam. Your library and SGI's data aren't affected.
+
+    With **Local Sign-in**, SGI starts idling through your Steam client in the same no-warning way. Don't idle with Local Sign-in while the same account is playing a game on another PC, or Steam may sign out this PC's client.
+  </Accordion>
+
+  <Accordion title="Leftover SteamUtility processes after closing SGI or a crash" id="leftover-processes">
+    If SGI is force-closed (e.g. via Task Manager, or a crash) before it can clean up, helper processes can be left running.
+
+    - Open **Task Manager** (Windows), **System Monitor** (Linux) or **Activity Monitor** (macOS), find any `SteamUtility` entries, and end each one
+    - This won't affect your Steam library or achievements. It only stops the helper process
+    - To avoid this in future, close SGI normally (via the tray menu **Quit** option) rather than force-closing it
+  </Accordion>
+
+  <Accordion title='"This game has already reached its max playtime cap"' id="max-playtime-cap-reached">
+    This is expected, not a bug. It means a **max playtime** limit is configured for this game (or for all games) under [Settings → Game Settings](/docs/settings/game-settings), and the game's total recorded playtime has already reached it. This cap applies everywhere a game can be idled — manual and automatic idling, Card Farming, and the Achievement Unlocker while Idle While Unlocking is on.
+
+    - Raise or remove the max playtime limit in <MockButton type='context-cog' content='Settings → Game Settings' /> if you want to keep idling this game
+  </Accordion>
+</Accordions>

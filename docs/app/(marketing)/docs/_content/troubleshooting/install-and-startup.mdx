@@ -1,0 +1,233 @@
+---
+title: Install, Startup & Updates
+description: Fix Steam Game Idler when it won't install, open, show its window or update on Windows, Linux or macOS, including antivirus false positives.
+---
+
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import MockButton from '@/app/(marketing)/docs/_components/MockButton';
+
+# Install, Startup & Updates
+
+Pick your operating system below. Your choice is remembered across the docs.
+
+## Installation
+
+<OsTabs>
+  <OsTab os="windows">
+    <Accordions multiple>
+      <Accordion title="SGI won't install" id="install-fails">
+        - Make sure you downloaded the installer from the official [GitHub releases page](https://github.com/zevnda/steam-game-idler/releases) or [steamgameidler.com](https://steamgameidler.com). Files from other sources may be incomplete or modified
+        - Run the installer from your own Windows account, not as administrator. SGI installs just for your account, and if Windows asks for another account's password, SGI ends up installed for that account instead
+        - Temporarily disable your antivirus/Windows Defender during installation (see below), then re-enable it afterwards
+        - Make sure you have enough free disk space
+        - If the installer hangs or crashes, restart your PC and try again
+      </Accordion>
+
+      <Accordion title="Antivirus or Windows Defender is blocking SGI" id="antivirus-blocking">
+        SGI's installer and its bundled helper process (`SteamUtility.exe`, used for idling, achievement management, and Steam Sign-in) are not code-signed with a paid certificate, so Windows SmartScreen and some antivirus programs may flag them as "unknown publisher" or quarantine them. This is a false positive.
+
+        If a feature fails immediately with **"The Steam agent component is missing from this installation."** or **"Couldn't start the Steam agent process."**, `SteamUtility.exe` has most likely been quarantined or deleted — follow the steps below.
+
+        <Steps>
+          <Step>
+            ### If SmartScreen blocks the installer
+            Click **More info**, then **Run anyway**
+          </Step>
+
+          <Step>
+            ### If your antivirus quarantines or deletes a file
+            Restore the file from quarantine, then add an exclusion for SGI's install folder (default: `%LOCALAPPDATA%\Steam Game Idler\`) and for `%appdata%\com.zevnda.steam-game-idler\`. Older versions installed to `C:\Program Files\Steam Game Idler\`, so an exclusion you added for that folder doesn't cover the current one
+          </Step>
+
+          <Step>
+            ### If a feature won't start because SteamUtility.exe is removed
+            Re-run the installer to restore the missing file, after adding the exclusion above
+          </Step>
+        </Steps>
+
+        <Callout type="info">
+          If you'd like to verify the source code yourself, SGI's source code is entirely public. See the [GitHub repository](https://github.com/zevnda/steam-game-idler)
+        </Callout>
+      </Accordion>
+
+      <Accordion title="Missing .NET Framework / SteamUtility errors" id="dotnet-missing">
+        SGI's idling, sign-in, and achievement features rely on a bundled helper process (`SteamUtility.exe`) which requires the **.NET Framework 4.8** runtime. Most Windows 10/11 installs already include this, but if idling, sign-in, or achievement actions fail immediately with no clear error:
+
+        - Install the [.NET Framework 4.8 runtime](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48) from Microsoft
+        - Restart your PC after installing, then try again
+
+        This is also a common cause of **"The Steam agent process closed unexpectedly."** or **"Steam took too long to respond. Please try again."** — both mean `SteamUtility.exe` stopped responding, which a missing runtime causes just as often as the antivirus case above.
+      </Accordion>
+
+      <Accordion title="Do I need admin rights to install or update SGI?" id="admin-rights">
+        No. SGI installs just for your Windows account (in `%LOCALAPPDATA%\Steam Game Idler`), so installing and updating never ask for administrator approval. Each Windows account that uses SGI installs it separately.
+
+        The one exception is a one-time cleanup after moving from an older version, which installed to `C:\Program Files\Steam Game Idler`. See [SGI asks to remove old files](#remove-old-files).
+      </Accordion>
+
+      <Accordion title="SGI asks to remove old files" id="remove-old-files">
+        Older versions installed SGI to `C:\Program Files\Steam Game Idler` for every Windows account on the PC, which is why each update needed administrator approval. When one of those versions updates, SGI moves to your account's folder and keeps your accounts, settings and license. The old files stay behind until they're removed, because only an administrator can change Program Files.
+
+        SGI asks **Remove old files?** once the update has finished. Click **Remove** and approve the Windows prompt. That's the last time SGI asks for administrator approval. It removes the previous version's files, its entry in Installed apps and its shortcuts, then gives your account its own Start menu shortcut (and a desktop one, if there was one before). Taskbar pins and **Run at startup** move over to your account's copy by themselves. Nothing that's running is stopped. Any file still in use is deleted the next time Windows restarts.
+
+        - **Remind me later** asks again the next time you open SGI
+        - If you can't approve the prompt (a standard account with no administrator password), tick **Don't show this again**. SGI works the same with the old files left in place, and adds a Start menu shortcut for your account
+        - Until the old files are removed, the old shortcuts still open the previous version, which updates itself into your account's copy each time. That works, but it's slower
+        - The previous version also served every other Windows account on the PC. Removing it means those accounts need to install SGI themselves; their accounts and settings are kept
+      </Accordion>
+    </Accordions>
+  </OsTab>
+
+  <OsTab os="linux">
+    <Accordions multiple>
+      <Accordion title="Which Linux install format should I use?" id="linux-which-format">
+        Either works. The AppImage updates itself automatically; `.deb` and `.rpm` integrate with your desktop's application launcher and are managed by your package manager, but don't update in-app (see [Install](/docs/get-started/install#linux) for the full comparison). From v6.2.9, the AppImage performs the same as `.deb`/`.rpm` on any distro with WebKitGTK installed (see [SGI feels slow, or some animations are turned off](/docs/troubleshooting/performance#linux-appimage-lag)).
+      </Accordion>
+
+      <Accordion title="Does SGI run on ARM Linux?" id="linux-arm">
+        Yes, on 64-bit ARM (ARM64, also called `aarch64`). Every release has ARM64 versions of the `.deb`, `.rpm` and AppImage, and the ARM64 AppImage updates itself like the x86-64 one. Run `uname -m` to check your CPU: `aarch64` means you need the ARM64 files (see [Install](/docs/get-started/install#linux)). 32-bit ARM systems (`armv7l` / `armhf`) aren't supported.
+      </Accordion>
+
+      <Accordion title="Missing dependency errors on install" id="linux-missing-deps">
+        A `.deb`/`.rpm` install pulls in its required system libraries (WebKitGTK, GTK, `libayatana-appindicator3`, `libsecret`) automatically via your package manager. If you see a missing-dependency error anyway, make sure your package manager's repositories are up to date (`sudo apt update` / `sudo dnf check-update`) and try reinstalling. The AppImage bundles most of what it needs, so this shouldn't affect it.
+      </Accordion>
+    </Accordions>
+  </OsTab>
+
+  <OsTab os="macos">
+    <Accordions multiple>
+      <Accordion title="Does SGI run on Intel Macs?" id="macos-intel">
+        No. The macOS build is for Apple Silicon Macs (M1 or newer) only, running macOS 12 or later.
+      </Accordion>
+    </Accordions>
+  </OsTab>
+</OsTabs>
+
+## Startup
+
+<OsTabs>
+  <OsTab os="windows">
+    <Accordions multiple>
+      <Accordion title="SGI won't start/run at all" id="wont-start">
+        <Steps>
+          <Step>
+            ### Check for a hidden window or tray icon
+            SGI's main window is hidden until it finishes loading, and may also be set to start minimized. Look for the SGI icon in your system tray (bottom-right of the taskbar, click the **^** arrow to see hidden icons)
+          </Step>
+
+          <Step>
+            ### Check for leftover processes
+            Open **Task Manager** and look for `steam-game-idler.exe` and `SteamUtility.exe`. If either is running but nothing appears, end both processes and relaunch SGI
+          </Step>
+
+          <Step>
+            ### Check the log file
+            If SGI ran before, open today's log file from <MockButton type='view-log-file' /> in [Debug Settings](/docs/settings/debug) and check it for errors from the last session
+          </Step>
+
+          <Step>
+            ### Reset window state
+            A corrupted window-position file can prevent the window from appearing. Close SGI completely (including via Task Manager), then delete `%appdata%\com.zevnda.steam-game-idler\.window-state.json` (if present) and relaunch
+          </Step>
+
+          <Step>
+            ### Reinstall
+            If none of the above works, uninstall SGI, restart your PC, and reinstall the latest version
+          </Step>
+        </Steps>
+      </Accordion>
+
+      <Accordion title="SGI is open in the system tray but I can't see the main window" id="tray-no-window">
+        This usually means **Start minimized to tray** is enabled, or the window was closed to tray and is simply hidden.
+
+        - **Left-click** the SGI icon in the system tray to show and focus the main window
+        - If clicking the tray icon does nothing, right-click it and select **Show**
+        - If the window still doesn't appear, it may be positioned off-screen (see below)
+        - To stop SGI from starting minimized, go to <MockButton type='context-cog' content='Settings → General' /> and disable **Start minimized**
+        - Can also happen if **WebView2** is missing or outdated. Download the "Evergreen Bootstrapper" via [Microsoft's WebView2 download page](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) and relaunch SGI
+      </Accordion>
+
+      <Accordion title="The window appears off-screen, too small, or in the wrong position" id="window-offscreen">
+        SGI remembers its window size and position between sessions. If you changed monitor setups (e.g. disconnected a second monitor) the window may open off-screen.
+
+        - Try pressing **Win + Shift + Left/Right Arrow** while the window is focused (use Alt+Tab to focus it) to move it back to your main display
+        - Right-click the SGI taskbar icon and choose **Move** (or **Maximize**) if available
+        - As a last resort, fully close SGI, delete `%appdata%\com.zevnda.steam-game-idler\.window-state.json`, and relaunch. This resets the window to its default size and position
+      </Accordion>
+
+      <Accordion title="SGI starts but crashes or closes immediately" id="crash-on-start">
+        - Check the most recent log file (in the `logs` folder next to where SGI stores its settings, see [Debug Settings](/docs/settings/debug)) for the last recorded entries before the crash
+        - Make sure your Windows is up to date. Tauri-based apps depend on the WebView2 runtime, which ships with Windows 10/11 but can be repaired via [Microsoft's WebView2 download page](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) if missing or corrupted
+        - If your settings file is corrupted, SGI may fail to start. Open the settings folder via <MockButton type='open-settings-file' /> in [Debug Settings](/docs/settings/debug) (or `%appdata%\com.zevnda.steam-game-idler\cache\` for an installed build) and rename or move `settings.json` elsewhere, then relaunch. SGI will recreate it with defaults
+        - Try reinstalling the latest version
+      </Accordion>
+    </Accordions>
+  </OsTab>
+
+  <OsTab os="linux">
+    <Accordions multiple>
+      <Accordion title="SGI crashes or freezes my desktop on an NVIDIA GPU (Wayland)" id="linux-nvidia-wayland">
+        On some systems with an NVIDIA GPU (including laptops with both NVIDIA and AMD/Intel graphics) running a Wayland session, SGI's window can crash or freeze, and other parts of the desktop such as the panel or Steam may crash with it. This comes from how NVIDIA's driver and WebKitGTK work together on Wayland, so it can't be fixed from SGI's side.
+
+        The workaround is to run SGI through X11 compatibility (XWayland) instead, by putting `env -u WAYLAND_DISPLAY GDK_BACKEND=x11` in front of the command you launch it with:
+
+        - **From a terminal**: `env -u WAYLAND_DISPLAY GDK_BACKEND=x11 ./Steam-Game-Idler.AppImage` (use your AppImage's actual file name, or `steam-game-idler` for a `.deb`/`.rpm` install)
+        - **From your app launcher**: edit SGI's launcher entry (or its `.desktop` file) the same way, for example `env -u WAYLAND_DISPLAY GDK_BACKEND=x11 /path/to/Steam-Game-Idler.AppImage`. If you manage the AppImage with Gear Lever, edit the launch command there
+
+        Both parts are needed: on a Wayland session SGI switches itself back to Wayland unless `WAYLAND_DISPLAY` is removed too.
+
+        SGI may feel a little less smooth this way, but it runs stably.
+      </Accordion>
+
+      <Accordion title="A few visual quirks on Linux" id="linux-visual-quirks">
+        A handful of small, cosmetic differences from Windows are known platform limitations, not bugs, and aren't fixable from SGI's side:
+        - The window doesn't have rounded corners (Windows gets this from Windows 11's own window manager; Linux desktops have no equivalent for an undecorated window)
+        - Left-clicking the tray icon always opens the tray menu instead of showing the window (a Linux tray-icon protocol limitation with no left/right-click distinction)
+        - One extra click is sometimes needed after dragging the window by its titlebar (a currently-open upstream GTK issue)
+        - An AppImage's taskbar/dock icon may show as generic instead of the SGI icon, even though the tray icon is correct — install via `.deb`/`.rpm` if this bothers you, since desktop icon integration is an AppImage ecosystem limitation, not something specific to SGI
+      </Accordion>
+    </Accordions>
+
+    SGI feeling slow, or missing animations? See [Performance](/docs/troubleshooting/performance#linux-appimage-lag).
+  </OsTab>
+
+  <OsTab os="macos">
+    <Accordions multiple>
+      <Accordion title="macOS says SGI can't be opened, or can't verify it" id="macos-gatekeeper">
+        SGI isn't notarized by Apple, so macOS blocks the first launch after you download it. This is expected. Open **System Settings** → **Privacy & Security**, scroll down to the message about Steam Game Idler and click **Open Anyway** (on macOS 12 Monterey: **System Preferences** → **Security & Privacy** → **General**), or remove the quarantine flag in Terminal:
+
+        ```bash
+        xattr -dr com.apple.quarantine "/Applications/Steam Game Idler.app"
+        ```
+
+        The Terminal command also fixes a "Steam Game Idler is damaged and can't be opened" message. See [Install](/docs/get-started/install#macos) for the full steps.
+      </Accordion>
+    </Accordions>
+
+    Asked for your password after an update? See [macOS asks for my password to let SGI use the keychain](/docs/troubleshooting/sign-in#macos-keychain-prompt).
+  </OsTab>
+</OsTabs>
+
+## Updates
+
+<Accordions multiple>
+  <Accordion title='"Check for updates" does nothing, or no updates are found' id="update-check-nothing">
+    - Make sure you have an active internet connection
+    - SGI checks for updates via GitHub. If GitHub is unreachable from your network (e.g. blocked by a firewall/VPN), the check will fail silently
+    - You can always download the latest release manually from the [GitHub releases page](https://github.com/zevnda/steam-game-idler/releases)
+    - <Only for="windows" /> **Portable** builds don't support automatic updates. Download and replace the executable manually
+  </Accordion>
+
+  <Accordion title="The update screen says the update couldn't be completed" id="update-failed">
+    - SGI shows this when an update can't be downloaded or installed, most often because your internet connection dropped or GitHub couldn't be reached. A download that stops receiving data for 30 seconds is treated as failed instead of waiting forever
+    - Click **Try again** once your connection is back. The download starts over from the beginning
+    - Click **Continue without updating** to keep using your current version. The update button stays in the titlebar so you can install it later
+    - If it keeps failing, download the latest release manually from the [GitHub releases page](https://github.com/zevnda/steam-game-idler/releases)
+  </Accordion>
+
+  <Accordion title="Update downloads but SGI doesn't restart, or restarts into the old version" id="update-stuck">
+    - Manually close SGI completely (including from the system tray and Task Manager), then reopen it
+    - If the version number still hasn't changed, uninstall and reinstall using the latest installer from GitHub
+  </Accordion>
+</Accordions>

@@ -1,0 +1,62 @@
+---
+title: Achievements
+description: Fix Steam Game Idler achievement problems - empty achievement lists, unlocks that fail, unsupported Game Coordinator games, and Achievement Unlocker or Import Timings errors.
+---
+
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
+# Achievements
+
+Covers both the [Achievement Manager](/docs/features/achievement-manager) and the [Achievement Unlocker](/docs/features/achievement-unlocker).
+
+<Accordions multiple>
+  <Accordion title="Achievements list is empty or won't load" id="achievements-empty">
+    - Make sure the game actually has achievements (some games genuinely have none — SGI shows **"This app doesn't have achievement data."** in this case, which is expected, not a bug)
+    - Try toggling the **refresh/refetch** option for that game to force SGI to re-fetch the achievement schema from Steam
+    - If using **Local Sign-in**, make sure the Steam client is running and online
+  </Accordion>
+
+  <Accordion title="Unlocking, locking, or toggling an achievement fails" id="achievement-toggle-fails">
+    - If using **Local Sign-in**, make sure the Steam client is running and you're signed in to the matching account
+    - Make sure the game isn't currently being idled by another tool, or already running through Steam itself, which can conflict with `SteamUtility.exe`
+    - Check the log file for a specific error
+    - Some games use third-party anti-cheat that blocks stat writes. These games generally can't be modified
+
+    On-screen error text and what it means:
+    - **"That value is set by the game server and can't be changed."** — a genuinely different case from the anti-cheat one above. This achievement or statistic is flagged by the game itself as server-authoritative, so no client (SGI included) can write to it. This is a Steam-side restriction, not a bug
+    - **"That achievement couldn't be found."** / **"That statistic couldn't be found."** — usually a stale cached achievement schema. Try the refresh/refetch option above; if it still fails afterward, it's worth reporting
+  </Accordion>
+
+  <Accordion title='"This game isn’t supported for achievements when signed in with Steam"' id="achievement-game-coordinator-unsupported">
+    This is expected, not a bug. A small set of games (Team Fortress 2, Dota 2, CS2, Left 4 Dead 2, Portal 2) use Valve's Game Coordinator system for stats, which isn't reachable through **Steam Sign-in**'s architecture at all.
+
+    <OsTabs>
+      <OsTab os="windows">
+        Switch to [Local Sign-in](/docs/get-started/how-to-sign-in#local-sign-in) for these specific games, which has no such restriction.
+      </OsTab>
+
+      <OsTab os="linux">
+        There's no local-client fallback (Local Sign-in is Windows-only), so these games can't be managed at all — this is a Steam architecture limitation, not something SGI can work around.
+      </OsTab>
+
+      <OsTab os="macos">
+        There's no local-client fallback (Local Sign-in is Windows-only), so these games can't be managed at all — this is a Steam architecture limitation, not something SGI can work around.
+      </OsTab>
+    </OsTabs>
+  </Accordion>
+
+  <Accordion title="Achievement Unlocker isn't progressing" id="achievement-unlocker-stuck">
+    - Make sure SGI is open (it can be minimized to tray, but not fully closed) for scheduled unlocking to continue
+    - Check your unlock order, delay, and schedule settings under [Settings → Achievement Unlocker](/docs/settings/achievement-unlocker)
+    - If you imported custom unlock timings, make sure the achievement names match exactly. See [Import Timings](/docs/features/achievement-unlocker/import-timings)
+    - Check the log file for errors during the scheduled run
+  </Accordion>
+
+  <Accordion title="Import Timings fails" id="import-timings-fails">
+    [Import Timings](/docs/features/achievement-unlocker/import-timings) fetches another Steam profile's real unlock timestamps for a game, so its errors are about that target profile, not your own account or sign-in:
+
+    - **"That profile is private or has no public achievement data."** — the profile you entered needs its game details/achievements set to public. Try a different profile, or ask that player to make theirs public temporarily
+    - **"That player has no achievements with unlock timestamps for this game."** — the profile is public, but hasn't unlocked any achievements for this specific game
+    - **"Couldn't resolve that profile."** — the SteamID64, profile URL, or vanity URL you entered couldn't be matched to a Steam account. Double-check it's correct
+  </Accordion>
+</Accordions>

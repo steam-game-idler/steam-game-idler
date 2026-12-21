@@ -18,16 +18,29 @@ SGI's source code is fully public on [GitHub](https://github.com/zevnda/steam-ga
 * [Rust](https://www.rust-lang.org/tools/install) (stable toolchain)
 * [.NET SDK](https://dotnet.microsoft.com/en-us/download) >= 8.0 (`libs/SteamUtility` targets `net8.0` only)
 
-**Windows only:**
+Plus, for the OS you're building on:
+
+<OsTabs>
+<OsTab os="windows">
+
 * [VS Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) = latest, with the "Desktop development with C++" workload
 * [WebView2](https://developer.microsoft.com/en-us/Microsoft-edge/webview2/) = latest (*pre-installed on Windows 11 and newer Windows 10 versions*)
 
-**Linux only:** 
+</OsTab>
+
+<OsTab os="linux">
+
 * [Tauri's Linux prerequisite](https://v2.tauri.app/start/prerequisites/#linux) system dependencies for your distro
 
-**macOS only:**
+</OsTab>
+
+<OsTab os="macos">
+
 * An Apple Silicon Mac (M1 or newer)
 * [Xcode Command Line Tools](https://v2.tauri.app/start/prerequisites/#macos) (`xcode-select --install`)
+
+</OsTab>
+</OsTabs>
 
 <Steps>
   <Step>

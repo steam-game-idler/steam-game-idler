@@ -1,6 +1,6 @@
 ---
 title: Installation Guide
-description: Learn how to install Steam Game Idler using the installer or portable version.
+description: Learn how to install Steam Game Idler on Windows (installer or portable), Linux (AppImage, .deb or .rpm) or macOS (Apple Silicon).
 icon: TbDownload
 ---
 
@@ -8,7 +8,10 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 
 # Install
 
-SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **macOS** (12 or later, Apple Silicon only). Follow the steps below for your OS and install method.
+SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **macOS** (12 or later, Apple Silicon only). Pick your OS below. Your choice is remembered across the docs.
+
+<OsTabs>
+<OsTab os="windows">
 
 ## Windows Installer
 
@@ -34,7 +37,7 @@ SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **m
 </Steps>
 
 <Callout type='info'>
-    Older versions installed to `C:\Program Files\Steam Game Idler` for every Windows account on the PC, which is why each update used to ask for administrator approval. When one of those updates itself, SGI moves to your account's folder and asks Windows once for permission to remove the old files (see [SGI asks to remove old files](/docs/troubleshooting#remove-old-files)). Each Windows account that uses SGI needs its own install
+    Older versions installed to `C:\Program Files\Steam Game Idler` for every Windows account on the PC, which is why each update used to ask for administrator approval. When one of those updates itself, SGI moves to your account's folder and asks Windows once for permission to remove the old files (see [SGI asks to remove old files](/docs/troubleshooting/install-and-startup#remove-old-files)). Each Windows account that uses SGI needs its own install
 </Callout>
 
 ## Windows Portable
@@ -60,6 +63,10 @@ SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **m
   </Step>
 </Steps>
 
+</OsTab>
+
+<OsTab os="linux">
+
 ## Linux
 
 <Callout type='info'>
@@ -67,7 +74,7 @@ SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **m
 </Callout>
 
 <Callout type='info'>
-    SGI needs a working [OS keyring](https://specifications.freedesktop.org/secret-service/latest/) to securely store your session. This is preconfigured on most desktops, but if sign-in fails, or you get a "your Steam session isn't active anymore" error — see [this troubleshooting entry](/docs/troubleshooting#linux-keyring-secret-service)
+    SGI needs a working [OS keyring](https://specifications.freedesktop.org/secret-service/latest/) to securely store your session. This is preconfigured on most desktops, but if sign-in fails, or you get a "your Steam session isn't active anymore" error — see [this troubleshooting entry](/docs/troubleshooting/sign-in#linux-keyring-secret-service)
 </Callout>
 
 <Callout type='warn'>
@@ -113,6 +120,10 @@ SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **m
   </Step>
 </Steps>
 
+</OsTab>
+
+<OsTab os="macos">
+
 ## macOS
 
 <Callout type='info'>
@@ -142,7 +153,7 @@ SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **m
     xattr -dr com.apple.quarantine "/Applications/Steam Game Idler.app"
     ```
 
-    You only need to do this the first time you open SGI. After an update, macOS may also ask for your password so SGI can use its keychain item; click **Always Allow** (see [Troubleshooting](/docs/troubleshooting#macos-keychain-prompt))
+    You only need to do this the first time you open SGI. After an update, macOS may also ask for your password so SGI can use its keychain item; click **Always Allow** (see [Troubleshooting](/docs/troubleshooting/sign-in#macos-keychain-prompt))
   </Step>
 
   <Step>
@@ -150,3 +161,6 @@ SGI supports **Windows** (10/11, 64-bit), **Linux** (64-bit, x86 or ARM) and **m
     Launch SGI from your Applications folder, Launchpad or Spotlight
   </Step>
 </Steps>
+
+</OsTab>
+</OsTabs>

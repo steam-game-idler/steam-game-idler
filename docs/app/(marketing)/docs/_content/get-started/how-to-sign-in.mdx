@@ -9,7 +9,10 @@ import { Step, Steps } from 'fumadocs-ui/components/steps';
 
 # How to Sign In
 
-SGI has two ways to sign in. They both give you access to the same features, with some [documented exceptions](#whats-different-between-the-two). Choose the one that works best for you.
+SGI has two ways to sign in. They both give you access to the same features, with some [documented exceptions](#whats-different-between-the-two). Pick one, then follow its steps.
+
+<SignInTabs>
+<SignInTab method="steam">
 
 ## Steam Sign-in
 
@@ -46,6 +49,10 @@ This is the recommended method. SGI signs in directly to Steam's servers so it d
     Once signed in, you're taken straight to the dashboard automatically
   </Step>
 </Steps>
+
+</SignInTab>
+
+<SignInTab method="local">
 
 ## Local Sign-in
 
@@ -86,12 +93,16 @@ Use this if you'd rather not enter your Steam username/password into SGI at all.
   </Step>
 </Steps>
 
+</SignInTab>
+</SignInTabs>
+
 ## What's different between the two
 
 SGI behaves differently depending on which method you used to sign in. This is because each method talks to and interacts with Steam in a different way. The table below summarizes the differences:
 
 | | **Steam Sign-in** | **Local Sign-in** |
 |---|---|---|
+| Available on | Windows, Linux and macOS | Windows only |
 | Steam client required? | No | Yes, must be installed, running, and signed in |
 | Sign-in method | Steam username/password, or QR code sign-in | Pick from accounts already signed in to the local Steam client |
 | Multiple accounts at once? | Yes, see [Multi-Account](/docs/get-started/multi-account) | No, one account at a time |

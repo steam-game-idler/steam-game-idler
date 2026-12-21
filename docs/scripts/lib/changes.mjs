@@ -23,7 +23,7 @@ export async function readAt(ref, file) {
 
 /**
  * The flat `key: value` lines of an MDX file's frontmatter. Deliberately minimal - blog posts
- * only use single-line scalars (see source.config.ts's `posts` schema) plus lists, which are
+ * only use single-line scalars (see lib/source.ts's `posts` schema) plus lists, which are
  * skipped - so this avoids pulling a YAML dependency into a CI script. Quoted values have their
  * quotes removed ('' is YAML's escaped single quote).
  */

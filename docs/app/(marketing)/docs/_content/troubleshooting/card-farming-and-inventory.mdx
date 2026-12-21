@@ -1,0 +1,52 @@
+---
+title: Card Farming & Inventory
+description: Fix Steam Game Idler card farming and Inventory Manager problems - Steam Community session errors, Family View, missing card drops and Marketplace listing failures.
+---
+
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+
+# Card Farming & Inventory
+
+<Accordions multiple>
+  <Accordion title='"Not logged in" or authentication errors' id="card-farming-not-logged-in">
+    Card Farming and Inventory Manager rely on [Steam Credentials](/docs/steam-credentials), Steam Community session cookies which are separate from your SGI sign-in and expire periodically.
+
+    - Go to **Settings → Steam Credentials** and re-authenticate (see the [Steam Credentials](/docs/steam-credentials) guide)
+    - If you're on a **Gamer** tier account using **Steam Sign-in**, this normally happens automatically. Check that your subscription is still active
+    - If you have a **Steam Guard Mobile Authenticator**, make sure you complete the full login (these accounts often need the additional `steamMachineAuth` cookie)
+    - Session cookies typically last a few hours to a few weeks. If farming worked before and suddenly stops with login errors, this is the most common cause
+
+    On-screen error text and what it means:
+    - **"Couldn't sign in to Steam Community. Check your cookies and try again."** — shown for a fresh cookie paste/connect attempt that didn't validate
+    - **"Your Steam Community session has expired. Please reconnect to continue."** — shown when an already-working session stops working mid-farm/mid-session. Both point at the same fix above
+  </Accordion>
+
+  <Accordion title="Family View is restricting Card Farming or Inventory Manager" id="family-view-restricted">
+    If you see **"Family View is enabled on your Steam account. Disable Family View and try again."**, this is a different problem from the session/cookie errors above — your session cookies are genuinely valid, but Steam's Family View PIN gate is blocking this content class regardless. Reconnecting or re-pasting cookies will not fix this, in any sign-in mode or tier.
+
+    - Go to [Steam's Family View page](https://store.steampowered.com/parental/) and click **Disable Family View** (you'll need the Family View PIN)
+    - Then try again. If the error appeared while saving your [Steam Credentials](/docs/steam-credentials), save them again, since SGI doesn't keep cookies Family View blocks
+  </Accordion>
+
+  <Accordion title="Card Farming isn't detecting card drops" id="card-farming-no-drops">
+    - Make sure the games you're farming actually have **remaining card drops** for your account. Check your Badges page on Steam
+    - Make sure your Steam profile's **game details/inventory** are set to Public
+    - Re-authenticate if your session has expired (see above)
+  </Accordion>
+
+  <Accordion title="Listing cards on the Marketplace fails" id="market-listing-fails">
+    - Make sure your Steam account doesn't have a **trade or market restriction** (new accounts, accounts without a phone number, or VAC-banned accounts can't use the Market)
+    - Make sure you have **Steam Guard Mobile Authenticator** enabled for at least 7 days. Valve requires this for market access
+    - If you're listing many items quickly, Steam may rate-limit you. Wait a few minutes and try again
+    - Re-authenticate if your session cookies have expired
+  </Accordion>
+
+  <Accordion title="Inventory Manager can't load items, prices, or listings" id="inventory-lookup-fails">
+    A few distinct Inventory Manager errors, all usually transient Steam-side issues rather than something wrong with your account:
+
+    - **"Couldn't load your Steam Community inventory right now."** / **"Couldn't fetch a market price right now."** / **"Couldn't read your active market listings."** — Steam Community was unreachable or returned an unexpected response. Wait a moment and retry
+    - **"Steam is rate-limiting price lookups right now. Please try again in a moment."** — you've fetched too many item prices in a short time. This is separate from the Marketplace's own listing rate limit (see [Listing cards on the Marketplace fails](#market-listing-fails)) — wait a few minutes before fetching more prices
+    - **"That item couldn't be found in your cached inventory."** — your local inventory cache is out of sync with Steam (e.g. the item was traded/sold elsewhere since the last refresh). Refresh your inventory to resync
+    - **"Couldn't read or write the inventory cache."** — a local disk read/write failure. See [My settings reset, or SGI behaves like a fresh install](/docs/troubleshooting/settings-and-data#settings-reset) for the same underlying cache-file pattern
+  </Accordion>
+</Accordions>

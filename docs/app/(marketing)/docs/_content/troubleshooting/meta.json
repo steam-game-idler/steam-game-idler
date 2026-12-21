@@ -1,0 +1,14 @@
+{
+  "title": "Troubleshooting",
+  "icon": "TbTool",
+  "pages": [
+    "install-and-startup",
+    "sign-in",
+    "idling",
+    "card-farming-and-inventory",
+    "achievements",
+    "free-games",
+    "settings-and-data",
+    "performance"
+  ]
+}
