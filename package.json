@@ -57,7 +57,7 @@
     "qrcode.react": "4.2.0",
     "react": "19.2.7",
     "react-aria": "~3.52.1",
-    "react-aria-components": "~1.21.1",
+    "react-aria-components": "~1.23.0",
     "react-dom": "19.2.7",
     "react-i18next": "^17.1.13",
     "react-icons": "^5.7.0",
