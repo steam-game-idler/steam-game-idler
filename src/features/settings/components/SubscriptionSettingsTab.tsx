@@ -38,6 +38,7 @@ export const SubscriptionSettingsTab = () => {
     clear,
     copyLicenseKey,
   } = useSubscriptionSettings()
+  const isGiveaway = subscriptionDetails?.paymentProvider === 'giveaway'
 
   return (
     <div className='flex flex-col gap-4'>
@@ -76,7 +77,11 @@ export const SubscriptionSettingsTab = () => {
                 )}
               </Typography>
             )}
-            {isSubscribed && (
+            {/* Giveaway keys (free PRO from giveaways and creators, `paymentProvider: 'giveaway'`)
+                have no billing behind them, so none of the billing buttons apply. Their status is
+                just the tier and the "Cancels on" line above (apibase sends every giveaway key an
+                end date, far in the future for lifetime keys, and no email). */}
+            {isSubscribed && !isGiveaway && (
               <div className='flex items-center gap-2'>
                 {subscriptionTier === 'casual' && (
                   <Button
