@@ -21,6 +21,8 @@ const TRAY_UPDATE_FAILED_EVENT: &str = "tray-update-failed";
 const UPDATE_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const UPDATE_READ_TIMEOUT: Duration = Duration::from_secs(30);
 
+const APP_NAME: &str = "Steam Game Idler";
+
 /// English fallback for the "no updates" notification, used until the frontend has pushed the
 /// translated text (`update_tray_menu`). Matches `tray.noUpdates` in `en-US.json`.
 const DEFAULT_NO_UPDATES_TEXT: &str = "No updates available";
@@ -78,8 +80,14 @@ pub fn setup(app_handle: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let tray = tray.icon(Image::from_bytes(include_bytes!("../icons/32x32.png"))?);
 
-    tray.tooltip("Steam Game Idler")
-        .menu(&menu)
+    // The name shown on hover. Linux desktops read it from the title, and some show nothing for a
+    // tooltip without one. On macOS a title would be drawn as text beside the icon instead.
+    #[cfg(target_os = "linux")]
+    let tray = tray.title(APP_NAME);
+    #[cfg(not(target_os = "linux"))]
+    let tray = tray.tooltip(APP_NAME);
+
+    tray.menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {

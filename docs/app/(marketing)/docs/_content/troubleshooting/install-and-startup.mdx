@@ -141,7 +141,7 @@ Pick your operating system below. Your choice is remembered across the docs.
       <Accordion title="SGI is open in the system tray but I can't see the main window" id="tray-no-window">
         This usually means **Start minimized to tray** is enabled, or the window was closed to tray and is simply hidden.
 
-        - **Left-click** the SGI icon in the system tray to show and focus the main window
+        - **Left-click** the SGI icon in the system tray to show and focus the main window (double-click on GNOME)
         - If clicking the tray icon does nothing, right-click it and select **Show**
         - If the window still doesn't appear, it may be positioned off-screen (see below)
         - To stop SGI from starting minimized, go to <MockButton type='context-cog' content='Settings → General' /> and disable **Start minimized**
@@ -183,7 +183,7 @@ Pick your operating system below. Your choice is remembered across the docs.
       <Accordion title="A few visual quirks on Linux" id="linux-visual-quirks">
         A handful of small, cosmetic differences from Windows are known platform limitations, not bugs, and aren't fixable from SGI's side:
         - The window doesn't have rounded corners (Windows gets this from Windows 11's own window manager; Linux desktops have no equivalent for an undecorated window)
-        - Left-clicking the tray icon always opens the tray menu instead of showing the window (a Linux tray-icon protocol limitation with no left/right-click distinction)
+        - On GNOME, a single left-click on the tray icon opens its menu, and a **double-click** shows the window. That's how GNOME's tray extension works; other desktops such as KDE Plasma show the window with a single click
         - One extra click is sometimes needed after dragging the window by its titlebar (a currently-open upstream GTK issue)
         - An AppImage's taskbar/dock icon may show as generic instead of the SGI icon, even though the tray icon is correct — install via `.deb`/`.rpm` if this bothers you, since desktop icon integration is an AppImage ecosystem limitation, not something specific to SGI
       </Accordion>

@@ -127,7 +127,14 @@ pub fn run() {
             app.manage(legacy_migration::LegacyMigrationState(migrated));
             legacy_install::commands::on_startup(app.handle());
             setup_window(app.handle())?;
-            tray::setup(app.handle())?;
+            if let Err(err) = tray::setup(app.handle()) {
+                // On Linux the tray needs a D-Bus session, which a minimal desktop may not have.
+                // Everything but the tray still works without one, so it's no reason not to start.
+                if !cfg!(target_os = "linux") {
+                    return Err(err.into());
+                }
+                tracing::warn!(?err, "tray: unavailable, continuing without a tray icon");
+            }
             tauri::async_runtime::spawn(max_playtime::enforcement::run(app.handle().clone()));
             Ok(())
         })
