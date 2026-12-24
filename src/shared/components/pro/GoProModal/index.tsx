@@ -30,6 +30,7 @@ import { BasicFeatureCard } from './BasicFeatureCard'
 import { ComparisonTable } from './ComparisonTable'
 import { getComparisonRows, getFaqItems, getFeatureCards, getMoreFeatureCards } from './data'
 import { FeatureCard } from './FeatureCard'
+import { PaymentMethods } from './PaymentMethods'
 import { SectionHeading } from './SectionHeading'
 import { TierCard } from './TierCard'
 import { Modal } from '@heroui/react'
@@ -338,6 +339,8 @@ export const GoProModal = () => {
                       ]}
                     />
                   </div>
+
+                  <PaymentMethods />
 
                   <div className='flex w-full justify-center'>
                     <p className='mt-4 w-94 text-center text-[10px] text-white/45'>

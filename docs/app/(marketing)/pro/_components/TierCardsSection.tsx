@@ -18,6 +18,7 @@ import {
   TbUserCircle,
   TbUsers,
 } from 'react-icons/tb'
+import PaymentMethods from '@/app/(marketing)/pro/_components/PaymentMethods'
 import SectionHeading from '@/app/(marketing)/pro/_components/SectionHeading'
 import TierCard from '@/app/(marketing)/pro/_components/TierCard'
 import { StaggerGroup, StaggerItem } from '@/app/lib/animations'
@@ -88,7 +89,9 @@ export default function TierCardsSection({ priceData }: TierCardsSectionProps) {
             </StaggerItem>
           </StaggerGroup>
 
-          <p className='text-center text-text-muted text-xs mt-6 max-w-md mx-auto'>
+          <PaymentMethods />
+
+          <p className='text-center text-text-muted text-xs mt-4 max-w-md mx-auto'>
             Prices displayed are in USD and exclude taxes and currency conversion fees which may
             apply depending on your location and payment method.
           </p>
