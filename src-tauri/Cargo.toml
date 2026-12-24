@@ -21,7 +21,9 @@ crate-type = ["rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2.13.1", features = ["unstable", "tray-icon", "image-png"] }
+# `linux-ksni` draws the Linux tray icon over D-Bus instead of through libappindicator, which can't
+# report clicks or show a tooltip. No effect on Windows or macOS.
+tauri = { version = "2.13.1", features = ["unstable", "tray-icon", "linux-ksni", "image-png"] }
 tokio = { version = "1", features = ["process", "io-util", "sync", "time", "rt", "macros"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -41,20 +43,20 @@ futures = "0.3"
 rand = "0.8"
 chrono = "0.4"
 urlencoding = "2.1.3"
-tauri-plugin-opener = "2.7.1"
+tauri-plugin-opener = "2.7.3"
 tauri-plugin-dialog = "2.9"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-tauri-plugin-window-state = "2.5"
+tauri-plugin-window-state = "2.5.1"
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-process = "2.4.0"
-tauri-plugin-single-instance = "2.4.2"
+tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-autostart = "2.7.0"
-tauri-plugin-notification = "2.6.0"
-tauri-plugin-clipboard-manager = "2.4.2"
+tauri-plugin-notification = "2.8.1"
+tauri-plugin-clipboard-manager = "2.5.0"
 
 # Win32 access for `legacy_install` (registry, shell links, self-elevation). Both are the versions
 # tauri/wry (`windows`) and auto-launch (`windows-registry`) already pull in, so neither adds a
