@@ -651,10 +651,10 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   transition: color 150ms ease;
 }
 
-/* No pill, and no current-page indicator: hovering alone draws a
-   rainbow line under the label that opens out from its centre (a clip, so the colours don't
-   squash the way a scaleX would) while the hues flow left to right along it (rainbow-flow,
-   below). PRO has its own chip and doesn't use this. */
+/* No pill: hovering draws a rainbow line under the label that opens out from its centre (a clip,
+   so the colours don't squash the way a scaleX would) while the hues flow left to right along it
+   (rainbow-flow, below). The current page's link keeps its line. PRO has its own chip and doesn't
+   use this. */
 .landing-nav__link::after {
   content: '';
   position: absolute;
@@ -672,11 +672,12 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   pointer-events: none;
 }
 
-.landing-nav__link:hover::after {
+.landing-nav__link:hover::after,
+.landing-nav__link[aria-current='page']::after {
   clip-path: inset(0 0);
 }
 
-/* The flowing rainbow lines' loop (the nav's hover line, the Get started beam): the stops,
+/* The flowing rainbow lines' loop (the nav's link line, the Get started beam): the stops,
    tiled every --flow-tile across the line, slide right by one tile per loop - so the flow never
    jumps. Each line sets its own tile and duration. */
 @keyframes rainbow-flow {
@@ -685,8 +686,8 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   }
 }
 
-/* no current-page state at all (aria-current stays, for screen readers) - hover only */
-.landing-nav__link:hover {
+.landing-nav__link:hover,
+.landing-nav__link[aria-current='page'] {
   color: var(--color-text-primary);
 }
 
