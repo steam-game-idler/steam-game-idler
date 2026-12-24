@@ -65,8 +65,9 @@ export function useSubscriptionSettings() {
         return
       }
       // A giveaway key already bound to another device comes back as 'giveaway_key_in_use' (not
-      // 'already_activated': giveaway keys can never be transferred, so there's no transfer
-      // dialog to offer) and lands here, with the generic activation-failed message.
+      // 'already_activated': giveaway keys are locked to one device unless the owner marks them
+      // transferable, so there's no transfer dialog to offer) and lands here, with the generic
+      // activation-failed message. Transferable giveaway keys use 'already_activated' above.
       if (!data.results?.status) {
         toast.danger(t('dashboard.settings.subscription.errors.activationFailed'))
         return

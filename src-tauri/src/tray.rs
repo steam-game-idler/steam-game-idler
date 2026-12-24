@@ -69,16 +69,16 @@ pub fn setup(app_handle: &AppHandle) -> tauri::Result<()> {
         Menu::with_items(app_handle, &[&show, &recenter, &update, &quit])?
     };
 
+    let tray = TrayIconBuilder::with_id("main");
     // macOS menu bar icons are monochrome templates the system tints for light/dark menu bars.
     #[cfg(target_os = "macos")]
-    let icon = Image::from_bytes(include_bytes!("../icons/tray-template.png"))?;
+    let tray = tray.icon_templated(Image::from_bytes(include_bytes!(
+        "../icons/tray-template.png"
+    ))?);
     #[cfg(not(target_os = "macos"))]
-    let icon = Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
+    let tray = tray.icon(Image::from_bytes(include_bytes!("../icons/32x32.png"))?);
 
-    TrayIconBuilder::with_id("main")
-        .icon(icon)
-        .icon_as_template(cfg!(target_os = "macos"))
-        .tooltip("Steam Game Idler")
+    tray.tooltip("Steam Game Idler")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
