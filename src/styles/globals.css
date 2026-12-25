@@ -279,7 +279,7 @@ body {
    animations - apply the class and set `animation-delay` inline to stagger, matching `main`'s
    `transition={{ delay }}` usage.
 
-   `pro-shooting-star`/`pro-floating-image` replace `main`'s ambient background motion. A shooting
+   `pro-shooting-star` (the promo Banner.tsx) replaces `main`'s ambient background motion. A shooting
    star's CSS `@keyframes` can't vary its travel-completion percentage per-instance the way
    framer-motion's per-instance `times` array did, so every star shares one representative
    travel/fade curve (only `--pro-shooting-star-tx/-ty` and the animation's total duration/delay
@@ -355,27 +355,63 @@ body {
   animation-fill-mode: backwards;
 }
 
-@keyframes pro-float {
+/* The Go Pro modal's scroller. Its own background only shows behind the scrollbar, where it's a copy of
+   NightSky's gradient (same stops, plus its landscape and closing fade) as tall as the whole page and
+   moved along with the scroll position, so the two stay level. WebKitGTK builds without scroll-driven
+   animations get one colour from the middle of it instead. */
+.pro-scroller {
+  --scrollbar-thumb: rgb(178 160 255 / 0.42);
+  /* Back to theme.css's own rounded scrollbar: HeroUI's inherited `scrollbar-color` replaces it with
+     the browser's, in a grey that ignores the thumb colour above. */
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+  background: #120f26;
+}
+
+@supports (animation-timeline: scroll()) {
+  .pro-scroller {
+    background: linear-gradient(
+        #000 64px,
+        #0d0b1a 1100px,
+        #110e22 30%,
+        #17123a 75%,
+        #1f184b calc(100% - 420px),
+        #1c1446 calc(100% - 300px),
+        #100b2a calc(100% - 220px),
+        #100b2a calc(100% - 160px),
+        #000
+      )
+      0 0 / 100% var(--pro-sky-height, 100%) no-repeat #000;
+    animation: pro-sky-follow linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
+@keyframes pro-sky-follow {
+  to {
+    background-position: 0 100%;
+  }
+}
+
+/* NightSky's stars (GoProModal), brightening and fading in place */
+@keyframes pro-twinkle {
   0%,
   100% {
-    translate: 0 0;
+    opacity: 0.12;
   }
   50% {
-    translate: 0 -22px;
+    opacity: 0.95;
   }
 }
 
-.pro-floating-image {
-  animation-name: pro-float;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
+.pro-twinkle {
+  animation: pro-twinkle 6s ease-in-out infinite both;
 }
 
-/* The "PRO" pill: in GoProModal's "Steam Game Idler PRO" title and the sidebar's GoPro card
-   (GoPro.tsx). The website navbar's PRO pill (docs/app/globals.css `.rainbow-chip.landing-nav__pro`)
-   - a 1px rim of the site's muted rainbow turning every 8s around a dark pill, with a faint glow in
-   the rim's hues. The website's /pro hero mirrors this one; keep the two in step. Sized in em so it
-   takes its context's text size; the right padding is a touch smaller than the left because the
+/* The "PRO" pill: in the titlebar (Titlebar.tsx) and the sidebar's GoPro card (GoPro.tsx). The website
+   navbar's PRO pill (docs/app/globals.css `.rainbow-chip.landing-nav__pro`) - a 1px rim of the site's
+   muted rainbow turning every 8s around a dark pill, with a faint glow in the rim's hues. Sized in em so
+   it takes its context's text size; the right padding is a touch smaller than the left because the
    letter-spacing already trails the last letter. */
 .pro-pill {
   position: relative;
@@ -533,18 +569,19 @@ body {
     display: none;
   }
 
-  .pro-floating-image {
+  .pro-twinkle {
     animation: none;
+    opacity: 0.5;
   }
 }
 
-/* Older WebKitGTK builds (every Ubuntu 22.04-era build measured, 2.44 and 2.50) can't keep up with
-   GoProModal's ambient motion (15 infinitely-looping shooting stars + a floating-image bounce, over
-   a 260-gradient masked starfield background) - unusable lag, where 2.52+ is smooth. Applied via
-   platformStore's `forceReducedMotion` (backed by `platform::needs_reduced_motion`, which checks
-   the WebKitGTK version actually loaded at runtime) rather than gating on the user's
-   prefers-reduced-motion OS setting, since this isn't a motion-sensitivity accommodation - mirrors
-   the ruleset above exactly so both mechanisms stay in sync if either changes. */
+/* Older WebKitGTK builds (every Ubuntu 22.04-era build measured, 2.44 and 2.50) couldn't keep up with
+   the ambient motion GoProModal used to have (15 infinitely-looping shooting stars over a 260-gradient
+   masked starfield) - unusable lag, where 2.52+ is smooth. Applied via platformStore's
+   `forceReducedMotion` (backed by `platform::needs_reduced_motion`, which checks the WebKitGTK version
+   actually loaded at runtime) rather than gating on the user's prefers-reduced-motion OS setting, since
+   this isn't a motion-sensitivity accommodation. Mirrors the ruleset above, except for the twinkling
+   stars, which are cheap enough to keep at a low frame rate. */
 .force-reduced-motion .pro-fade-in,
 .force-reduced-motion .pro-fade-in-up,
 .force-reduced-motion .overlay-fade-in {
@@ -557,15 +594,15 @@ body {
   display: none;
 }
 
-.force-reduced-motion .pro-floating-image {
-  animation: none;
+.force-reduced-motion .pro-twinkle {
+  /* A handful of redraws per twinkle instead of one every frame */
+  animation-timing-function: steps(5);
 }
 
 /* Not motion, and deliberately absent from the OS prefers-reduced-motion block above: a static
    effect that's only too expensive to repaint on those same older WebKitGTK builds. A live
-   backdrop blur re-samples everything behind each of FeatureCard's nine buttons on every scroll
-   frame. A darker solid fill reads almost the same. The rest of the modal's heavy static layers
-   (starfield, masks) are dropped in GoProModal/index.tsx, since they're inline styles. */
+   backdrop blur re-samples everything behind each FeatureCard's button on every scroll frame. A darker
+   solid fill reads almost the same. NightSky's star pattern is left out there too, see its `hasStars`. */
 .force-reduced-motion .pro-card-button {
   backdrop-filter: none;
   background-color: rgb(0 0 0 / 0.5);
@@ -754,9 +791,7 @@ body {
 }
 
 /* PromoBanner's floating asset image - `main`'s framer-motion `y: [-6, 6, -6]` over 6s,
-   ease-in-out, infinite. Amplitude/phase differ from `.pro-floating-image` (GoProModal's own
-   float, 0 -> -22px -> 0) enough that reusing it would visibly change the motion, so this is its
-   own keyframe rather than a parameterized share. */
+   ease-in-out, infinite. */
 @keyframes banner-asset-float {
   0%,
   100% {

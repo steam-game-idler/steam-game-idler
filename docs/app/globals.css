@@ -704,8 +704,7 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
 }
 
 .rainbow-chip__inner.landing-nav__pro-inner {
-  /* the /pro page's pill (.pro-wordmark__inner) at nav size: the same em-based padding (the
-     wider left side balances the tracking's trailing space after the O), weight and tracking */
+  /* the wider left side balances the tracking's trailing space after the O */
   padding: 0.15em 0.45em 0.15em 0.65em;
   font-size: 12px;
   font-weight: 900;
@@ -770,39 +769,38 @@ html:has(.landing)::-webkit-scrollbar-thumb:hover {
   }
 }
 
+/* The FAQ's open-card look (pro/_components/FAQItem.tsx), held for a moment and then faded out. The
+   fill is its own layer because a gradient can't be animated, only faded. */
 @keyframes feature-detail-highlight {
   0%,
   60% {
-    border-color: rgb(255 255 255 / 0.45);
-    background-color: #1c1c22;
+    opacity: 1;
   }
 }
 
-.feature-detail:target {
-  animation: feature-detail-highlight 3s ease-out;
+@keyframes feature-detail-icon-highlight {
+  0%,
+  60% {
+    background-color: #fff;
+    color: #6b30b0;
+  }
 }
 
-/* The same PRO pill inline in /pro's "Steam Game Idler PRO" line (pro/_components/HeroSection.tsx),
-   taking that line's type instead of the nav's 13px. The right padding is a touch smaller than the
-   left because the line's letter-spacing already trails the last letter. */
-.rainbow-chip.pro-wordmark {
-  /* baseline, not middle: middle centres on lowercase x-height, which sat the pill (and its PRO)
-     visibly low beside an all-caps line. On the baseline, PRO's letters line up exactly with the
-     line's, and the pill's even padding wraps them. */
-  vertical-align: baseline;
-  box-shadow:
-    0 0 14px -4px hsla(265, 60%, 60%, 0.45),
-    0 0 14px -6px hsla(160, 60%, 55%, 0.35);
+.feature-detail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(120deg, #6b30b0, #40208a);
+  opacity: 0;
 }
 
-.rainbow-chip__inner.pro-wordmark__inner {
-  /* Even top/bottom: an uneven split to centre the rim on the capitals was tried, but at these
-     sizes it rounds to whole pixels and pushed PRO's letters off the line's baseline instead */
-  padding: 0.15em 0.45em 0.15em 0.65em;
-  font-size: inherit;
-  font-weight: inherit;
-  letter-spacing: inherit;
-  line-height: 1.2;
+.feature-detail:target::before {
+  animation: feature-detail-highlight 3.5s ease-out;
+}
+
+.feature-detail:target .feature-detail__icon {
+  animation: feature-detail-icon-highlight 3.5s ease-out;
 }
 
 .landing-sheet {
@@ -3915,4 +3913,26 @@ button[aria-label='Copy Link'] {
     radial-gradient(ellipse 80% 70% at 85% 10%, rgba(0, 163, 255, 0.28), transparent 60%),
     radial-gradient(ellipse 60% 60% at 10% 100%, rgba(165, 248, 76, 0.12), transparent 60%),
     linear-gradient(135deg, #111 0%, #050505 100%);
+}
+
+/* The Pro page's twinkling stars (pro/_components/NightSky.tsx), same as the app's */
+@keyframes pro-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.pro-twinkle {
+  animation: pro-twinkle 6s ease-in-out infinite both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-twinkle {
+    animation: none;
+    opacity: 0.5;
+  }
 }

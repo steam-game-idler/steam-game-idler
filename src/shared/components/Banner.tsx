@@ -110,8 +110,7 @@ const PROMO_COLOR_STYLES: Record<
 // Angle/travel math ported verbatim from `main`'s `PROMO_STARS`; `main` animated these with
 // framer-motion (`animate={{x:[0,dx],y:[0,dy],opacity:[0,1,0]}}`, `repeat: Infinity,
 // repeatDelay`) - dropped project-wide. Reuses `.pro-shooting-star` (globals.css)
-// rather than a near-duplicate class - the exact same technique already backs GoProModal's own
-// ambient starfield (`BackgroundEffects.tsx`'s `ShootingStar`): per-instance travel via
+// with per-instance travel via
 // `--pro-shooting-star-tx/-ty`, with `repeatDelay` folded into `animationDuration` as dead time
 // (duration+repeatDelay = one CSS animation cycle) since CSS has no separate "pause between
 // iterations" concept.

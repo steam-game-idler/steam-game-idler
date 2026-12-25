@@ -7,7 +7,7 @@ export function SectionHeading({ label }: { label: string }) {
         className='h-px flex-1'
         style={{ background: 'linear-gradient(to right, transparent, rgba(255,255,255,0.15))' }}
       />
-      <span className='font-black uppercase tracking-[0.22em] text-white/35'>{label}</span>
+      <span className='font-black uppercase tracking-[0.22em] text-[#a9a3cc]'>{label}</span>
       <div
         className='h-px flex-1'
         style={{ background: 'linear-gradient(to left, transparent, rgba(255,255,255,0.15))' }}

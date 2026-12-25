@@ -90,7 +90,7 @@ pub fn current_os() -> &'static str {
     std::env::consts::OS
 }
 
-/// The oldest WebKitGTK that renders the app's ambient animations (GoProModal's shooting stars,
+/// The oldest WebKitGTK that renders the app's ambient animations (the promo banner's shooting stars,
 /// the GoPro button shimmer) smoothly. Measured on a VM: every jammy (22.04) WebKitGTK build tried
 /// - 2.44.3 and 2.50.4 - lagged badly with them on, 2.52.x was smooth. 2.46-2.48 were never
 /// measured, so this is the lowest *confirmed-good* version, not necessarily the true cutoff.

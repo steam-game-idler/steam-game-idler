@@ -86,6 +86,8 @@
     "menu": "Menu",
     "needHelp": "Need help?",
     "learnMore": "Learn more",
+    "showMore": "Show more",
+    "showLess": "Show less",
     "status": {
       "saved": "Saved",
       "cleared": "Cleared",
@@ -287,12 +289,14 @@
       "cancelAnytime": "Cancel Anytime",
       "casual": {
         "name": "Casual",
+        "tagline": "Make SGI your own",
         "discordRole": "Discord PRO Role",
         "multiAccount": "3 Concurrent Accounts",
         "multipleUnlockerGames": "Unlock 3 Games At Once"
       },
       "gamer": {
         "name": "Gamer",
+        "tagline": "SGI does the work for you",
         "freeGames": "Automatic Free Game Redemption",
         "sellDupes": "List Duplicate Inventory Items",
         "craftAll": "Craft All Badges At Once",

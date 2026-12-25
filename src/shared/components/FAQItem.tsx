@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ElementType, ReactNode } from 'react'
 import { useId } from 'react'
 import { FaChevronDown } from 'react-icons/fa6'
 import { cn } from '@heroui/react'
@@ -6,17 +6,20 @@ import { cn } from '@heroui/react'
 const VARIANTS = {
   // The Go Pro modal's fixed dark look, which stays the same under every theme
   pro: {
-    card: 'rounded-3xl bg-[#161616] py-2 hover:bg-[#181818]',
-    header: 'px-4 py-3.5',
-    question: 'text-lg font-semibold text-white',
-    chevronSize: 16,
-    answer: 'px-4 pb-4 leading-relaxed text-muted',
+    card: 'relative isolate rounded-[22px] bg-[#282058] hover:bg-[#30276a]',
+    header: 'gap-3.5 rounded-[22px] py-3.5 pl-3.5 pr-4.5',
+    question: 'flex-1 text-[16.5px] font-bold leading-snug text-white',
+    chevron: 'text-[#b1abd6]',
+    chevronSize: 15,
+    // Lines up with the question, past its icon
+    answer: 'pb-5 pl-16 pr-14 text-[15px] leading-relaxed text-[#e6dcfa]',
   },
   // Settings > Help: the theme's own card colours and the settings area's smaller type
   settings: {
     card: 'rounded-xl bg-surface hover:bg-surface-hover',
-    header: 'px-4 py-3',
+    header: 'gap-3 px-4 py-3',
     question: 'text-sm font-semibold text-foreground',
+    chevron: 'text-muted',
     chevronSize: 12,
     answer: 'px-4 pb-4 text-sm leading-relaxed text-muted',
   },
@@ -28,6 +31,7 @@ const VARIANTS = {
 export function FAQItem({
   q,
   a,
+  icon: Icon,
   footer,
   isOpen,
   onToggle,
@@ -35,6 +39,8 @@ export function FAQItem({
 }: {
   q: string
   a: string
+  // `pro` only: a tile before the question, like the tier cards' lists
+  icon?: ElementType
   footer?: ReactNode
   isOpen: boolean
   onToggle: () => void
@@ -45,19 +51,39 @@ export function FAQItem({
 
   return (
     <div className={cn('overflow-hidden duration-150', styles.card)}>
+      {/* The open card's fill. Its own layer, since a gradient can fade in but not transition. */}
+      {variant === 'pro' && (
+        <div
+          className={cn(
+            'absolute inset-0 -z-10 bg-linear-[120deg,#6b30b0,#40208a] transition-opacity duration-250',
+            !isOpen && 'opacity-0',
+          )}
+        />
+      )}
       <button
         aria-controls={panelId}
         aria-expanded={isOpen}
         className={cn(
-          'flex w-full cursor-pointer items-center justify-between gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset',
+          'flex w-full cursor-pointer items-center justify-between text-left outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset',
           styles.header,
         )}
         type='button'
         onClick={onToggle}
       >
+        {Icon && (
+          <span
+            aria-hidden
+            className={cn(
+              'grid size-9 shrink-0 place-items-center rounded-[11px] duration-250',
+              isOpen ? 'bg-white text-[#6b30b0]' : 'bg-white/13 text-white',
+            )}
+          >
+            <Icon size={20} />
+          </span>
+        )}
         <span className={styles.question}>{q}</span>
         <FaChevronDown
-          className={cn('faq-chevron shrink-0 text-muted', isOpen && 'is-open')}
+          className={cn('faq-chevron shrink-0', styles.chevron, isOpen && 'is-open')}
           size={styles.chevronSize}
         />
       </button>

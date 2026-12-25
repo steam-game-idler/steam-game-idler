@@ -16,7 +16,6 @@ import { Button, cn } from '@heroui/react'
 import { Unbounded } from 'next/font/google'
 import Image from 'next/image'
 import { Logo } from '@/shared/components/dashboard/Logo'
-import { CDN_BASE_URL } from '@/shared/constants'
 import { useAchievementManagerStore } from '@/shared/stores/achievementManagerStore'
 import { usePlatformStore } from '@/shared/stores/platformStore'
 import { gameCardContextAttrs } from '@/shared/utils/gameCardContext'
@@ -25,8 +24,7 @@ import { revealTitleIfTruncated } from '@/shared/utils/revealTitleIfTruncated'
 
 const AUTO_ADVANCE_MS = 7000
 const DISCORD_SLIDE_KEY = 'discord'
-// On the CDN like the app's other artwork, so it can be swapped without a release
-const DISCORD_SLIDE_ART = `${CDN_BASE_URL}/recommended/discord-banner.webp`
+const DISCORD_SLIDE_ART = '/recommended/discord-banner.svg'
 // English-only on purpose: the slide is meant to read as one piece of artwork, and the art's own text
 // is English too. So don't move these to en-US.json or flag them as hardcoded strings.
 const DISCORD_SLIDE_CTA = 'Join our Discord'
@@ -61,9 +59,9 @@ interface RecommendedBannerProps {
 //
 // A "join our Discord" slide sits in the middle of the games. Rounded up, so a game is always first:
 // that's the slide the page opens on, and it stays the first thing someone sees while the games are
-// still loading in one at a time. The whole slide links to Discord. Its art has the character on the
-// left and empty space on the right, so its text goes on the right and it skips the heading and the
-// dark gradients game art needs.
+// still loading in one at a time. The whole slide links to Discord. Its art keeps to the left and
+// leaves the right empty, so its text goes on the right and it skips the heading and the dark
+// gradients game art needs.
 export const RecommendedBanner = ({
   slides,
   idlingAppIds,
@@ -161,8 +159,7 @@ export const RecommendedBanner = ({
               className={cn(
                 'object-cover',
                 // A narrow banner crops the art's sides. Taking more of that from the left keeps the
-                // empty space on the right wide enough for the slide's text, at the cost of a little
-                // of the character's headset.
+                // empty space on the right wide enough for the slide's text.
                 slide.slide === null && 'object-[65%_center]',
                 !forceReducedMotion &&
                   'motion-safe:transition-[opacity,scale] motion-safe:duration-700 motion-safe:ease-smooth',
