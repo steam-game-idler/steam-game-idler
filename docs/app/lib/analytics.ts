@@ -79,7 +79,7 @@ export function takeCheckout() {
 
 /**
  * What a GitHub release asset URL is, from its file name - e.g.
- * `.../releases/download/6.3.1/Steam.Game.Idler_6.3.1_x64-setup.exe`. Kept URL-based (not passed
+ * `.../releases/download/6.6.2/Steam.Game.Idler_6.6.2_Windows_x64-setup.exe`. Kept URL-based (not passed
  * in by each button) so every download link on the site is covered, including future ones.
  */
 export function describeReleaseAsset(href: string) {

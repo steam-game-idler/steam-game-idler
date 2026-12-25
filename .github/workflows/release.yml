@@ -513,6 +513,26 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         shell: pwsh
 
+      - name: Rename bundle for release
+        # Tauri's own names don't say which OS a file is for. Renaming happens before latest.json is
+        # written, and the installer is signed again, because the signature's trusted comment holds the
+        # file name (checked by scripts/verify-latest-json.mjs). Scoop, winget and others download these
+        # files by exact name, so changing a name again breaks their updates until each one is fixed.
+        shell: pwsh
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $nsisDir = "./src-tauri/target/release/bundle/nsis"
+          $renamed = "Steam Game Idler_${env:VERSION}_Windows_x64-setup.exe"
+          Move-Item "$nsisDir/Steam Game Idler_${env:VERSION}_x64-setup.exe" "$nsisDir/$renamed" -Force
+          Remove-Item "$nsisDir/*.sig" -Force
+          pnpm tauri signer sign --app-version $env:VERSION "$((Resolve-Path $nsisDir).Path)/$renamed"
+          if ($LASTEXITCODE -ne 0) { throw "Signing the renamed installer failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path "$nsisDir/$renamed.sig")) { throw "No signature was created for $renamed" }
+
       - name: Record build artifacts summary
         shell: pwsh
         run: |
@@ -538,7 +558,7 @@ jobs:
           python -c "
           import json
 
-          artifact_name = 'Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.exe'
+          artifact_name = 'Steam Game Idler_${{ github.event.inputs.version }}_Windows_x64-setup.exe'
           nsis_signature_path = f'./src-tauri/target/release/bundle/nsis/{artifact_name}.sig'
           latest_json_path = './latest.json'
 
@@ -586,7 +606,7 @@ jobs:
           Copy-Item "./src-tauri/THIRD-PARTY-NOTICES.md" -Destination "$portableDir/THIRD-PARTY-NOTICES.md" -Force
 
           # Create the portable zip
-          Compress-Archive -Path "$portableDir/*" -DestinationPath "./src-tauri/target/release/Steam Game Idler_${{ github.event.inputs.version }}_x64-portable.zip" -Force
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "./src-tauri/target/release/Steam Game Idler_${{ github.event.inputs.version }}_Windows_x64-portable.zip" -Force
 
           # Clean up temporary directory
           Remove-Item -Recurse -Force $portableDir
@@ -602,8 +622,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path ./dist-windows | Out-Null
-          Copy-Item "./src-tauri/target/release/bundle/nsis/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.exe" -Destination ./dist-windows/
-          Copy-Item "./src-tauri/target/release/Steam Game Idler_${{ github.event.inputs.version }}_x64-portable.zip" -Destination ./dist-windows/
+          Copy-Item "./src-tauri/target/release/bundle/nsis/Steam Game Idler_${{ github.event.inputs.version }}_Windows_x64-setup.exe" -Destination ./dist-windows/
+          Copy-Item "./src-tauri/target/release/Steam Game Idler_${{ github.event.inputs.version }}_Windows_x64-portable.zip" -Destination ./dist-windows/
           Copy-Item ./latest.json -Destination ./dist-windows/
           Copy-Item ./src-tauri/Cargo.lock -Destination ./dist-windows/
 
@@ -857,6 +877,32 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
+      - name: Rename bundles for release
+        # Same reasons as build_windows_bundle's step. Only the AppImage is signed again, since
+        # .deb/.rpm installs never auto-update. Each file keeps its format's own architecture name.
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd ./src-tauri/target/release/bundle
+          prefix="Steam Game Idler_${VERSION}_"
+          for file in "appimage/$prefix"*.AppImage "deb/$prefix"*.deb; do
+            mv "$file" "${file%%/*}/${prefix}Linux_${file##*_}"
+          done
+          rpm_prefix="rpm/Steam Game Idler-${VERSION}-1."
+          for file in "$rpm_prefix"*.rpm; do
+            mv "$file" "rpm/${prefix}Linux_${file#"$rpm_prefix"}"
+          done
+
+          rm -f appimage/*.sig
+          # Absolute path: `pnpm tauri` runs from the package root, not this directory.
+          for file in "$PWD/appimage/${prefix}Linux_"*.AppImage; do
+            pnpm tauri signer sign --app-version "$VERSION" "$file"
+            test -s "$file.sig"
+          done
+
       - name: Record build artifacts summary
         run: |
           echo "## Tauri bundle output (Linux ${{ matrix.arch }})" >> "$GITHUB_STEP_SUMMARY"
@@ -1069,7 +1115,7 @@ jobs:
             fi
           done
 
-      - name: Version the updater archive
+      - name: Rename bundles for release
         # Tauri names the macOS updater archive "Steam Game Idler.app.tar.gz" with no version, so
         # every release would reuse the same R2 key - which `publish` uploads with a year-long
         # immutable cache, and before the version-bump PR merges, i.e. while the live manifest's
@@ -1082,8 +1128,11 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          cd ./src-tauri/target/release/bundle/macos
-          versioned="Steam Game Idler_${VERSION}_aarch64.app.tar.gz"
+          cd ./src-tauri/target/release/bundle
+          # "Apple-Silicon" rather than "aarch64", which most Mac users wouldn't recognise
+          mv "dmg/Steam Game Idler_${VERSION}_aarch64.dmg" "dmg/Steam Game Idler_${VERSION}_macOS_Apple-Silicon.dmg"
+          cd ./macos
+          versioned="Steam Game Idler_${VERSION}_macOS_Apple-Silicon.app.tar.gz"
           mv "Steam Game Idler.app.tar.gz" "$versioned"
           rm -f "Steam Game Idler.app.tar.gz.sig"
           # Absolute path: `pnpm tauri` runs from the package root, not this directory.
@@ -1284,7 +1333,7 @@ jobs:
         # own cache entry (see scripts/verify-latest-json.mjs) and nothing else fetches them until
         # the manifest goes live.
         #
-        # WINDOWS_NAME/LINUX_NAME (dotted, e.g. Steam.Game.Idler_6.2.2_x64-setup.exe) come
+        # WINDOWS_NAME/LINUX_NAME (dotted, e.g. Steam.Game.Idler_6.6.2_Windows_x64-setup.exe) come
         # from the committed latest.json's GitHub url, which GitHub itself rewrites space->dot for
         # release-asset download URLs - that's the right value for the R2 *key* (matches what
         # latest-r2.json's own url fields point at), but the *local* files staged in dist-windows/
@@ -1412,10 +1461,41 @@ jobs:
               return true;
             });
 
-            const cleanedBody = filtered.join('\n');
+            // GitHub lists assets alphabetically, which puts Windows last, so the notes start with a
+            // table of direct links. Each file is looked up on disk, so a wrong name fails the release
+            // here instead of publishing a dead link.
+            const fs = require('fs');
+            const releaseUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}/releases/download/${{ github.event.inputs.version }}`;
+            const link = (label, dir, ending) => {
+              const matches = fs.readdirSync(dir).filter(name => name.endsWith(ending));
+              if (matches.length !== 1) {
+                throw new Error(`Expected one *${ending} in ${dir}, found ${matches.length}`);
+              }
+              // GitHub replaces spaces with dots in a release asset's download URL
+              return `[${label}](${releaseUrl}/${matches[0].replaceAll(' ', '.')})`;
+            };
+            const linuxLinks = (appImage, deb, rpm) =>
+              [
+                link('AppImage', 'dist-linux', `_Linux_${appImage}.AppImage`),
+                link('.deb', 'dist-linux', `_Linux_${deb}.deb`),
+                link('.rpm', 'dist-linux', `_Linux_${rpm}.rpm`),
+              ].join(' · ');
+            const downloads = [
+              '## Downloads',
+              '',
+              '| Platform | Download |',
+              '| --- | --- |',
+              `| **Windows** | ${link('Installer', 'dist-windows', '_Windows_x64-setup.exe')} (recommended) · ${link('Portable', 'dist-windows', '_Windows_x64-portable.zip')} |`,
+              `| **macOS** (Apple Silicon) | ${link('.dmg', 'dist-macos', '_macOS_Apple-Silicon.dmg')} |`,
+              `| **Linux** | ${linuxLinks('amd64', 'amd64', 'x86_64')} |`,
+              `| **Linux** (ARM64) | ${linuxLinks('aarch64', 'arm64', 'aarch64')} |`,
+              '',
+              '',
+            ].join('\n');
+
+            const cleanedBody = downloads + filtered.join('\n');
 
             // Save to file
-            const fs = require('fs');
             fs.writeFileSync('./release_notes.md', cleanedBody);
 
             console.log('Generated release notes:');
@@ -1437,8 +1517,8 @@ jobs:
           # can be dropped. Their .sig files are left out on purpose: latest.json already carries each
           # signature, and that is the only place the updater reads them from.
           files: |
-            ./dist-windows/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.exe
-            ./dist-windows/Steam Game Idler_${{ github.event.inputs.version }}_x64-portable.zip
+            ./dist-windows/Steam Game Idler_${{ github.event.inputs.version }}_Windows_x64-setup.exe
+            ./dist-windows/Steam Game Idler_${{ github.event.inputs.version }}_Windows_x64-portable.zip
             ./dist-linux/*.AppImage
             ./dist-linux/*.deb
             ./dist-linux/*.rpm
