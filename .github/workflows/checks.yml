@@ -15,10 +15,11 @@ on:
 permissions:
   contents: read
 
-# A new push to the same PR/branch supersedes the run in flight; nothing here has side effects.
+# A new push to the same PR supersedes the run in flight; nothing here has side effects. Runs on main
+# are left to finish, because the caches they save are the only ones every PR can use.
 concurrency:
   group: checks-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   frontend:

@@ -995,7 +995,8 @@ jobs:
   # notarization; the docs' install page covers the resulting Gatekeeper prompt.
   build_macos_bundle:
     needs: prepare
-    timeout-minutes: 60
+    # Intel Macs are several times slower than Apple Silicon ones, which take ~15 minutes
+    timeout-minutes: 120
     runs-on: ${{ github.event.inputs.mac_runner == 'Apple Silicon' && 'macos-latest' || 'macos-15-intel' }}
     steps: &macos_steps
       - name: Checkout repository
@@ -1258,7 +1259,7 @@ jobs:
   build_macos_bundle_fallback:
     needs: [prepare, check_macos_runner]
     if: always() && needs.prepare.result == 'success' && needs.check_macos_runner.outputs.no_runner == 'true'
-    timeout-minutes: 60
+    timeout-minutes: 120
     runs-on: ${{ github.event.inputs.mac_runner == 'Apple Silicon' && 'macos-15-intel' || 'macos-latest' }}
     steps: *macos_steps
 
