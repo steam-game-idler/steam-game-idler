@@ -294,6 +294,8 @@ can leave people stuck on an old version without them knowing.
   per machine, that brings back a UAC prompt on every update.
 - `latest.json` is created by the release workflow, so don't edit it by hand.
   `scripts/verify-latest-json.mjs` checks it has every platform.
+- Don't rename release files (`Steam.Game.Idler_<version>_Windows_x64-setup.exe` and so on). Scoop,
+  winget, the website's download buttons and others look for those exact names.
 - Before an update installs, every SteamUtility process is closed (`updater.rs`). If you add a new
   way of starting SteamUtility, make sure that still catches it.
 - If a release stops including a file that older versions shipped, add it to the cleanup list in

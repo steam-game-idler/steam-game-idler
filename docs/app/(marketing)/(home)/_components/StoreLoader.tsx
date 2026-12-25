@@ -78,8 +78,9 @@ export default function StoreLoader() {
             setLinuxDownloadUrl(deb.browser_download_url)
             setLinuxDownloadSize(formatBytes(deb.size))
           }
+          // `.x86_64.rpm` up to 6.6.1, `_Linux_x86_64.rpm` since
           const rpm = data.assets?.find((asset: { name: string }) =>
-            asset.name.endsWith('.x86_64.rpm'),
+            /[._]x86_64\.rpm$/.test(asset.name),
           )
           if (rpm) setLinuxRpmUrl(rpm.browser_download_url)
           const appImage = data.assets?.find((asset: { name: string }) =>
@@ -92,7 +93,7 @@ export default function StoreLoader() {
           )
           if (arm64Deb) setLinuxArm64DebUrl(arm64Deb.browser_download_url)
           const arm64Rpm = data.assets?.find((asset: { name: string }) =>
-            asset.name.endsWith('.aarch64.rpm'),
+            /[._]aarch64\.rpm$/.test(asset.name),
           )
           if (arm64Rpm) setLinuxArm64RpmUrl(arm64Rpm.browser_download_url)
           const arm64AppImage = data.assets?.find((asset: { name: string }) =>
