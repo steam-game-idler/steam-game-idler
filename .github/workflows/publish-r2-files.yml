@@ -1,0 +1,71 @@
+name: Publish app files to R2
+
+# Copies the hand-edited JSON files that installed apps read live to R2, their fallback host for
+# regions where raw.githubusercontent.com is unreliable (see src/shared/utils/remoteFile.ts).
+# latest.json is separate: publish-r2-manifest.yml handles it, since it has to go live together with
+# the release binaries. If this fails, R2 keeps serving the previous copies - re-running it is safe.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - version-policy.json
+      - banner.json
+      - notifications.json
+  workflow_dispatch:
+
+# Queued rather than cancelled so two quick merges can't leave an older copy published last
+concurrency:
+  group: publish-r2-files
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check the files
+        run: |
+          node --input-type=module -e "
+          import { readFileSync } from 'node:fs'
+          const read = file => JSON.parse(readFileSync(file, 'utf8'))
+          const check = (ok, message) => {
+            if (ok) return
+            console.error('::error::' + message)
+            process.exitCode = 1
+          }
+          // Empty means no requirement, which the app allows
+          const isVersion = value => value == null || /^\d+\.\d+\.\d+$/.test(value)
+          const policy = read('version-policy.json')
+          check(isVersion(policy.recommendedVersion), 'version-policy.json recommendedVersion is not x.y.z')
+          check(isVersion(policy.minimumVersion), 'version-policy.json minimumVersion is not x.y.z')
+          const banner = read('banner.json')
+          check(banner.id && banner.message, 'banner.json needs an id and a message')
+          check(Array.isArray(read('notifications.json')), 'notifications.json is not a list')
+          "
+
+      - name: Upload to Cloudflare R2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # `no-store` so an edit is live as soon as it's uploaded
+        run: |
+          set -euo pipefail
+          for file in version-policy.json banner.json notifications.json; do
+            npx --yes wrangler r2 object put "steam-game-idler/app/${file}" \
+              --file="./${file}" \
+              --content-type="application/json" \
+              --cache-control="no-store" \
+              --remote
+          done
