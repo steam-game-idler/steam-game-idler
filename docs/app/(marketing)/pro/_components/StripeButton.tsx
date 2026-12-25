@@ -2,7 +2,6 @@
 
 import type { ProTier } from '@/app/lib/analytics'
 import { BsStripe } from 'react-icons/bs'
-import { FaArrowRight } from 'react-icons/fa6'
 import { rememberCheckout, trackEvent } from '@/app/lib/analytics'
 
 interface StripeButtonProps {
@@ -22,15 +21,9 @@ export default function StripeButton({ tier, url, className }: StripeButtonProps
   }
 
   return (
-    <a
-      href={url}
-      onClick={handleClick}
-      className={className}
-      style={{ background: 'linear-gradient(110deg, #635bff, #7a73ff)' }}
-    >
+    <a href={url} onClick={handleClick} className={className}>
       <BsStripe className='w-4 h-4' />
       Stripe
-      <FaArrowRight className='w-4 h-4' />
     </a>
   )
 }

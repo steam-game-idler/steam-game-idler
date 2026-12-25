@@ -8,12 +8,19 @@ interface PaymentButtonsProps {
 
 export default function PaymentButtons({ tier, stripeUrl }: PaymentButtonsProps) {
   const buttonClass =
-    'flex-1 flex items-center justify-center gap-2 py-3 rounded-full font-black uppercase text-xs cursor-pointer transition-transform duration-150 hover:scale-105 text-white'
+    'flex-1 flex items-center justify-center gap-2 py-3 rounded-full font-extrabold text-[15px] cursor-pointer transition duration-150 hover:scale-[1.02]'
 
   return (
     <div className='flex flex-row gap-2.5'>
-      <StripeButton tier={tier} url={stripeUrl} className={buttonClass} />
-      <PayPalButton tier={tier} className={buttonClass} />
+      <StripeButton
+        tier={tier}
+        url={stripeUrl}
+        className={`${buttonClass} bg-white text-[#1b1330] hover:bg-white/90`}
+      />
+      <PayPalButton
+        tier={tier}
+        className={`${buttonClass} bg-white/15 text-white hover:bg-white/25`}
+      />
     </div>
   )
 }

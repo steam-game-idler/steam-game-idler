@@ -21,18 +21,16 @@ export function FeatureCard({
         animationDelay: `${index * 55}ms`,
       }}
     >
-      <Image src={card.imgBg} alt='' fill className='object-cover opacity-80' />
+      {/* Drawn for a 300x350 card, with the top kept plain for the text. A wider card crops the
+          height, so take more off that plain top than off the artwork below it. The double-width
+          artwork keeps its subject on the right, so that side stays in view if it's narrowed. */}
+      <Image src={card.imgBg} alt='' fill className='object-cover object-[100%_70%]' />
 
-      <div
-        className={`relative z-10 flex h-full flex-col p-4 ${card.darkText ? 'text-black' : 'text-white'}`}
-      >
+      <div className='relative z-10 flex h-full flex-col p-4 text-white'>
         <p className='mb-1.5 text-xl font-black'>{card.title}</p>
         <p className='flex-1 text-sm font-semibold leading-relaxed'>{card.description}</p>
 
-        <LearnMoreButton
-          className='pro-card-button bg-black/30 backdrop-blur-sm hover:bg-black/50'
-          url={card.learnMoreUrl}
-        />
+        <LearnMoreButton url={card.learnMoreUrl} />
       </div>
     </div>
   )

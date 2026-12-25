@@ -1568,7 +1568,7 @@ jobs:
               '',
               '| Platform | Download |',
               '| --- | --- |',
-              `| **Windows** | ${link('Installer', 'dist-windows', '_Windows_x64-setup.exe')} (recommended) · ${link('Portable', 'dist-windows', '_Windows_x64-portable.zip')} |`,
+              `| **Windows** | ${link('Installer', 'dist-windows', '_Windows_x64-setup.exe')} · ${link('Portable', 'dist-windows', '_Windows_x64-portable.zip')} |`,
               `| **macOS** (Apple Silicon) | ${link('.dmg', 'dist-macos', '_macOS_Apple-Silicon.dmg')} |`,
               `| **Linux** | ${linuxLinks('amd64', 'amd64', 'x86_64')} |`,
               `| **Linux** (ARM64) | ${linuxLinks('aarch64', 'arm64', 'aarch64')} |`,

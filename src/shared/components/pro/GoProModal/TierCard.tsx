@@ -1,10 +1,34 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BsStripe } from 'react-icons/bs'
-import { FaArrowRight, FaPaypal } from 'react-icons/fa6'
-import { TbSparkles } from 'react-icons/tb'
+import { FaPaypal } from 'react-icons/fa6'
 import { Button, toast } from '@heroui/react'
+import Image from 'next/image'
 import { openExternalLink } from '@/shared/utils/links'
+
+// Each card is its artwork's colour, with a pale tint of it on the name plate
+const TIER_STYLES = {
+  casual: {
+    level: 1,
+    art: '/pro-modal/tier-casual.svg',
+    card: 'linear-gradient(170deg, #24479f, #101f4d 75%)',
+    plate: 'linear-gradient(120deg, #f1f6ff, #b4cbff)',
+    plateText: '#12235a',
+    badge: 'linear-gradient(160deg, #5f92ff, #2450c4)',
+    accent: '#5f92ff',
+    glow: 'rgba(59, 131, 246, 0.35)',
+  },
+  gamer: {
+    level: 2,
+    art: '/pro-modal/tier-gamer.svg',
+    card: 'linear-gradient(170deg, #7a2aa6, #2a0c4c 75%)',
+    plate: 'linear-gradient(120deg, #fff0fb, #dcb8ff)',
+    plateText: '#3a0f63',
+    badge: 'linear-gradient(160deg, #d650c4, #6a28b8)',
+    accent: '#d08bff',
+    glow: 'rgba(176, 80, 240, 0.4)',
+  },
+}
 
 interface TierCardProps {
   name: string
@@ -14,7 +38,6 @@ interface TierCardProps {
   features: { label: string; icon: React.ElementType }[]
   isOwned?: boolean
   isMostPopular?: boolean
-  isCasual?: boolean
   // Set when a gated feature's upsell opened the modal requiring exactly this tier - outlines the
   // card and adds a colored glow so the user immediately sees which plan they need, matching
   // `main`'s `proModalRequiredTier` highlight.
@@ -30,16 +53,14 @@ export function TierCard({
   price,
   url,
   tier,
-  features: tf,
+  features,
   isOwned,
   isMostPopular,
-  isCasual,
   isRequired,
 }: TierCardProps) {
   const { t } = useTranslation()
   const [isPaypalLoading, setIsPaypalLoading] = useState(false)
-  const accent = isCasual ? '#3b82f6' : '#8a60ff'
-  const accentTo = isCasual ? '#38bdf8' : '#ab26d3'
+  const style = TIER_STYLES[tier]
 
   const handlePaypalSelect = async () => {
     setIsPaypalLoading(true)
@@ -67,89 +88,101 @@ export function TierCard({
     <div
       className='relative flex flex-col overflow-hidden rounded-4xl text-white'
       style={{
-        background: isCasual ? '#161b2b' : 'linear-gradient(145deg, #630064 0%, #2f0474 100%)',
+        background: style.card,
         ...(isRequired && {
-          outline: `2px solid ${accent}`,
-          boxShadow: `0 0 20px 8px ${isCasual ? 'rgba(59, 131, 246, 0.26)' : 'rgba(146, 51, 234, 0.35)'}`,
+          outline: `2px solid ${style.accent}`,
+          boxShadow: `0 0 20px 8px ${style.glow}`,
         }),
       }}
     >
-      {!isCasual && (
+      {/* Fades into the card's own colour just above the plate */}
+      <div className='relative h-50 mask-[linear-gradient(black_84%,transparent)]'>
+        <Image src={style.art} alt='' fill className='object-cover object-top' />
+      </div>
+
+      <div className='relative flex flex-1 flex-col px-6 pb-6'>
         <div
-          className='pointer-events-none absolute -right-8 -top-8'
-          style={{ color: '#9333ea', opacity: 0.06 }}
+          className='relative -mx-2 -mt-2.5 mb-5 flex min-h-20.5 items-center gap-3.5 rounded-[22px] py-3 pl-4 pr-5 shadow-[0_10px_24px_rgb(0_0_0/0.22)]'
+          style={{ background: style.plate, color: style.plateText }}
         >
-          <TbSparkles size={160} />
-        </div>
-      )}
+          {isMostPopular && (
+            <span className='absolute -top-3 right-4.5 rounded-full bg-[#ffcf4d] px-2.5 py-1 text-[11px] font-extrabold text-[#3d1a00] shadow-[0_3px_8px_rgb(0_0_0/0.25)]'>
+              {t('proMode.tier.mostPopular')}
+            </span>
+          )}
 
-      {isMostPopular && (
-        <div className='absolute right-3.5 top-3.5 z-10'>
+          {/* Shaped like a Steam badge, numbered in tier order */}
           <span
-            className='rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest'
-            style={{ background: `linear-gradient(90deg, ${accent}, ${accentTo})` }}
+            aria-hidden
+            className='grid h-12.75 w-11.5 shrink-0 place-items-center text-xl font-black text-white [clip-path:polygon(50%_0,100%_25%,100%_75%,50%_100%,0_75%,0_25%)]'
+            style={{ background: style.badge }}
           >
-            {t('proMode.tier.mostPopular')}
+            {style.level}
           </span>
+
+          <div className='min-w-0 flex-1'>
+            <p className='text-2xl font-black leading-tight tracking-tight'>{name}</p>
+            <p className='text-[13px] font-semibold leading-snug opacity-80'>
+              {t(`proMode.tier.${tier}.tagline`)}
+            </p>
+          </div>
+
+          <p className='flex shrink-0 items-baseline gap-1'>
+            <span className='text-4xl font-black leading-none tracking-tighter'>${price}</span>
+            <span className='text-[13px] font-medium opacity-65'>{t('proMode.tier.perMonth')}</span>
+          </p>
         </div>
-      )}
 
-      <div className='flex flex-1 flex-col p-6'>
-        <span className='mb-2 text-xl font-black uppercase' style={{ color: accent }}>
-          {name}
-        </span>
+        {tier === 'gamer' && (
+          <p className='mb-2 text-sm font-extrabold text-[#ffc9f3]'>
+            {t('proMode.tier.everythingInCasualPlus')}
+          </p>
+        )}
 
-        <div className='mb-5 flex items-end gap-1.5'>
-          <span className='text-[44px] font-black leading-none'>${price}</span>
-          <span className='mb-1.5 text-sm text-muted'>{t('proMode.tier.perMonth')}</span>
-        </div>
-
-        {!isCasual && <p className='mb-2'>{t('proMode.tier.everythingInCasualPlus')}</p>}
-
-        <ul className='mb-6 flex-1 space-y-2.5'>
-          {tf.map(f => (
-            <li key={f.label} className='flex items-center gap-2.5'>
-              <div className='flex items-center justify-center'>
-                <f.icon size={20} />
-              </div>
-              <span className='text-foreground'>{f.label}</span>
+        <ul className='mb-5.5 flex-1'>
+          {features.map(f => (
+            <li key={f.label} className='flex items-center gap-3 py-1.25'>
+              <span className='grid size-7 shrink-0 place-items-center rounded-[9px] bg-white/13'>
+                <f.icon aria-hidden size={17} />
+              </span>
+              <span className='text-[15px] font-semibold leading-snug'>{f.label}</span>
             </li>
           ))}
         </ul>
 
         {isOwned ? (
-          <div className='flex h-12 w-full items-center justify-center rounded-full bg-field py-3 text-center font-black uppercase'>
+          <div className='flex h-12 w-full items-center justify-center rounded-full bg-white/15 py-3 text-center font-extrabold'>
             {t('proMode.tier.currentPlan')}
           </div>
         ) : (
           <div className='flex gap-2.5'>
             <Button
-              className='relative flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full py-3 font-black uppercase duration-150 hover:scale-[1.02] transition-transform text-white'
+              className='flex-1 cursor-pointer rounded-full bg-white font-extrabold text-[#1b1330] transition-transform duration-150 hover:scale-[1.02] hover:bg-white/90'
               size='lg'
-              style={{ background: 'linear-gradient(110deg, #635bff, #7a73ff)' }}
               onPress={() => url && openExternalLink(url)}
             >
-              <span className='relative z-10 flex items-center gap-2'>
+              <span className='flex items-center gap-2'>
                 <BsStripe className='h-3.5 w-3.5' />
                 {t('proMode.tier.continueWithStripe')}
-                <FaArrowRight className='h-3 w-3' />
               </span>
             </Button>
             <Button
-              className='relative flex w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full py-3 font-black uppercase duration-150 hover:scale-[1.02] transition-transform text-white'
+              className='flex-1 cursor-pointer rounded-full bg-white/15 font-extrabold text-white transition-transform duration-150 hover:scale-[1.02] hover:bg-white/25'
               isPending={isPaypalLoading}
               size='lg'
-              style={{ background: 'linear-gradient(110deg, #003087, #0070ba)' }}
               onPress={handlePaypalSelect}
             >
-              <span className='relative z-10 flex items-center gap-2'>
+              <span className='flex items-center gap-2'>
                 <FaPaypal className='h-3.5 w-3.5' />
                 {t(isPaypalLoading ? 'proMode.tier.processing' : 'proMode.tier.continueWithPaypal')}
-                {!isPaypalLoading && <FaArrowRight className='h-3 w-3' />}
               </span>
             </Button>
           </div>
         )}
+
+        <p className='mt-3 text-center text-xs font-medium text-white/65'>
+          {t('proMode.tier.cancelAnytime')}
+        </p>
       </div>
     </div>
   )

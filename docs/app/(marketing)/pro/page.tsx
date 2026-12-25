@@ -6,6 +6,7 @@ import FAQSection from '@/app/(marketing)/pro/_components/FAQSection'
 import FeatureDetailsSection from '@/app/(marketing)/pro/_components/FeatureDetailsSection'
 import FeaturesSection from '@/app/(marketing)/pro/_components/FeaturesSection'
 import HeroSection from '@/app/(marketing)/pro/_components/HeroSection'
+import { NightSky } from '@/app/(marketing)/pro/_components/NightSky'
 import TierCardsSection from '@/app/(marketing)/pro/_components/TierCardsSection'
 
 export const metadata = {
@@ -45,15 +46,16 @@ export default async function ProPage() {
   return (
     <div className='landing min-h-screen bg-background'>
       <LandingNav />
-      <div className='relative'>
+      <div className='relative isolate overflow-x-clip pb-72'>
+        <NightSky />
         <HeroSection priceData={priceData} />
         <FeaturesSection />
         <TierCardsSection priceData={priceData} />
         <ComparisonSection priceData={priceData} />
         <FeatureDetailsSection />
         <FAQSection />
-        <LandingFooter />
       </div>
+      <LandingFooter />
     </div>
   )
 }

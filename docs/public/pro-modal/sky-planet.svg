@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" width="220" height="180">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.26" stop-color="#000"/><stop offset="0.4" stop-color="#000" stop-opacity=".8"/><stop offset="0.62" stop-color="#000" stop-opacity="0"/></linearGradient>
+<linearGradient id="name" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#07080c" stop-opacity="0"/><stop offset="1" stop-color="#07080c" stop-opacity=".8"/></linearGradient>
+<linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0c4"/><stop offset=".55" stop-color="#ffc765"/><stop offset="1" stop-color="#f59a45"/></linearGradient>
+<linearGradient id="foil" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd9c9"/><stop offset=".25" stop-color="#fff2b8"/><stop offset=".48" stop-color="#b9f3cf"/><stop offset=".7" stop-color="#a9dcff"/><stop offset="1" stop-color="#e6bfff"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffb14a" stop-opacity=".6"/><stop offset=".45" stop-color="#ff9a48" stop-opacity=".2"/><stop offset="1" stop-color="#ff9a48" stop-opacity="0"/></radialGradient>
+<clipPath id="p"><rect width="100" height="150" rx="8"/></clipPath><clipPath id="w"><rect y="8" width="100" height="119.600" rx="5"/></clipPath>
+
+</defs>
+<g transform="translate(110.0 90.0) rotate(0) scale(1.7) translate(-50 -66)"><circle cx="50" cy="66" r="27" fill="#4a3a9c" /><path d="M29 49A27 27 0 0 0 71 83 34 34 0 0 1 29 49Z" fill="#33276f" /><path d="M25 74C6 88 6 94 22 90 42 86 76 66 88 50 96 38 88 38 74 48" fill="none" stroke="#7d6bd0" stroke-width="5" stroke-linecap="round"/></g>
+</svg>

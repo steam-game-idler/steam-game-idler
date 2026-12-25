@@ -28,7 +28,7 @@ const softwareApplication = {
   'operatingSystem': 'Windows 10, Windows 11, Linux, macOS',
   'downloadUrl': 'https://steamgameidler.com/download',
   'image': 'https://steamgameidler.com/og-image.png',
-  'screenshot': 'https://cdn-steamgameidler.com/example_v2.webp',
+  'screenshot': 'https://steamgameidler.com/landing/sgi-games.webp',
   'featureList': [
     'Trading card farming, up to 32 games at once',
     'Playtime booster',

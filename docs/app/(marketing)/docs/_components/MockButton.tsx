@@ -1,5 +1,6 @@
+import { BsStripe } from 'react-icons/bs'
 import { FaCheck } from 'react-icons/fa'
-import { FaPaypal, FaSteam, FaStripe } from 'react-icons/fa6'
+import { FaPaypal, FaSteam } from 'react-icons/fa6'
 import { GoGrabber } from 'react-icons/go'
 import {
   TbArrowsSort,
@@ -473,18 +474,18 @@ export default function MockButton({ type, content }: MockButtonProps) {
       </span>
     )
   } else if (type === 'go-pro') {
+    // The sidebar's card (GoPro.tsx), in the PRO pill's rainbow rim
     return (
-      <span
-        className='inline-flex align-middle items-center justify-center bg-white text-[11px] font-black uppercase italic px-2 rounded-full shadow-sm select-none'
-        style={{ color: '#0092d0' }}
-      >
-        Go Pro
+      <span className='rainbow-chip align-middle select-none'>
+        <span className='rainbow-chip__inner px-2.5 py-0.5 text-[12px] font-bold text-white'>
+          Unlock PRO Perks
+        </span>
       </span>
     )
   } else if (type === 'pay-stripe') {
     return (
-      <span className='inline-flex align-middle items-center justify-center bg-fd-muted text-[12px] font-semibold px-2 rounded-full shadow-sm select-none gap-1'>
-        <FaStripe fontSize={20} className='inline' /> Stripe
+      <span className='inline-flex align-middle items-center justify-center bg-white text-[#1b1330] text-[12px] font-extrabold px-2.5 py-0.5 rounded-full shadow-sm select-none gap-1.5'>
+        <BsStripe fontSize={11} className='inline' /> Stripe
       </span>
     )
   } else if (type === 'manual-add') {
@@ -520,8 +521,8 @@ export default function MockButton({ type, content }: MockButtonProps) {
     )
   } else if (type === 'pay-paypal') {
     return (
-      <span className='inline-flex align-middle items-center justify-center bg-fd-muted text-[12px] font-semibold px-2 rounded-full shadow-sm select-none gap-1'>
-        <FaPaypal fontSize={16} className='inline' /> PayPal
+      <span className='inline-flex align-middle items-center justify-center bg-[#4a2f68] text-white text-[12px] font-extrabold px-2.5 py-0.5 rounded-full shadow-sm select-none gap-1.5'>
+        <FaPaypal fontSize={11} className='inline' /> PayPal
       </span>
     )
   }
