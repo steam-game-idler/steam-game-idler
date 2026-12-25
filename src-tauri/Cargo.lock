@@ -4508,7 +4508,7 @@ checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
 
 [[package]]
 name = "steam-game-idler"
-version = "6.6.1"
+version = "6.6.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",
