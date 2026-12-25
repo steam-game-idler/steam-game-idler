@@ -1711,10 +1711,10 @@ jobs:
     needs: [publish]
     # Skipped on a dry run - the entire point of dry_run is a real build with none of a real
     # release's public side effects, and this is the one that pings the official Discord server.
-    # If publish itself was skipped (a real platform failure), ordinary needs-gating skips this
-    # job too - no `always()` here, so a failure stays silent instead of pinging Discord about a
-    # release that doesn't exist.
-    if: github.event.inputs.dry_run != 'true'
+    # `always()` is needed because GitHub otherwise skips a job when any job further up the chain was
+    # skipped, and build_macos_bundle_fallback is skipped on every normal release. Checking publish's
+    # own result keeps a failed release from pinging Discord about something that doesn't exist.
+    if: always() && needs.publish.result == 'success' && github.event.inputs.dry_run != 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
