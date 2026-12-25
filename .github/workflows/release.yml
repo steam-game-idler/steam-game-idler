@@ -50,6 +50,17 @@ on:
         required: false
         type: boolean
         default: false
+      mac_runner:
+        # GitHub sometimes has no free Apple Silicon Mac for hours and cancels the job after ~15
+        # minutes. Intel Macs are a separate pool that runs out far less often and can build the same
+        # Apple Silicon app. Whichever is picked, the other is tried if GitHub never provides it.
+        description: "Mac to build on first (the other is the fallback)"
+        required: false
+        type: choice
+        default: Intel
+        options:
+          - Intel
+          - Apple Silicon
       skip_r2_upload:
         # Escape hatch for a Cloudflare-side outage/misconfiguration: `publish`'s R2 upload step
         # hard-fails by default (deliberately, so a broken upload is never silently missed) - if
@@ -984,9 +995,9 @@ jobs:
   # notarization; the docs' install page covers the resulting Gatekeeper prompt.
   build_macos_bundle:
     needs: prepare
-    timeout-minutes: 45
-    runs-on: macos-latest # arm64
-    steps:
+    timeout-minutes: 60
+    runs-on: ${{ github.event.inputs.mac_runner == 'Apple Silicon' && 'macos-latest' || 'macos-15-intel' }}
+    steps: &macos_steps
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -1047,6 +1058,8 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
 
       - name: Setup pnpm cache
         if: github.event.inputs.force_pnpm_install != 'true'
@@ -1093,21 +1106,42 @@ jobs:
       - name: Build and package Tauri app
         # bundle.targets "all" produces the .app + .dmg on a macOS host; createUpdaterArtifacts adds
         # the signed .app.tar.gz. The DMG script skips its Finder/AppleScript styling when CI is set.
+        # The target is always given, so an Intel Mac builds for Apple Silicon too and the output
+        # path is the same on both.
         run: |
           set -euo pipefail
           export NEXT_TELEMETRY_DISABLED=1
           export TAURI_CI=1
-          pnpm tauri build
+          pnpm tauri build --target aarch64-apple-darwin
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
+      - name: Check the app is a signed Apple Silicon build
+        # Apple Silicon won't run an unsigned executable, and an Intel one would need Rosetta, so
+        # neither may ship by accident from an Intel Mac.
+        run: |
+          set -euo pipefail
+          app="./src-tauri/target/aarch64-apple-darwin/release/bundle/macos/Steam Game Idler.app"
+          codesign --verify --verbose "$app"
+          utility="$(find "$app" -type f -name SteamUtility)"
+          test -n "$utility"
+          codesign --verify --verbose "$utility"
+          for binary in "$app"/Contents/MacOS/* "$utility"; do
+            archs="$(lipo -archs "$binary")"
+            echo "$binary: $archs"
+            if [ "$archs" != "arm64" ]; then
+              echo "::error::$binary is built for $archs, expected arm64"
+              exit 1
+            fi
+          done
+
       - name: Record build artifacts summary
         run: |
           echo "## Tauri bundle output (macOS)" >> "$GITHUB_STEP_SUMMARY"
           for dir in macos dmg; do
-            bundleDir="./src-tauri/target/release/bundle/$dir"
+            bundleDir="./src-tauri/target/aarch64-apple-darwin/release/bundle/$dir"
             if [ -d "$bundleDir" ]; then
               find "$bundleDir" -maxdepth 1 -type f -exec basename {} \; | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
             else
@@ -1128,7 +1162,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          cd ./src-tauri/target/release/bundle
+          cd ./src-tauri/target/aarch64-apple-darwin/release/bundle
           # "Apple-Silicon" rather than "aarch64", which most Mac users wouldn't recognise
           mv "dmg/Steam Game Idler_${VERSION}_aarch64.dmg" "dmg/Steam Game Idler_${VERSION}_macOS_Apple-Silicon.dmg"
           cd ./macos
@@ -1148,7 +1182,7 @@ jobs:
           import json
           import os
 
-          bundle_dir = './src-tauri/target/release/bundle/macos'
+          bundle_dir = './src-tauri/target/aarch64-apple-darwin/release/bundle/macos'
           sig_matches = glob.glob(os.path.join(bundle_dir, '*.app.tar.gz.sig'))
           if len(sig_matches) != 1:
               raise SystemExit(f'Expected one .app.tar.gz.sig file in {bundle_dir}, found {len(sig_matches)}')
@@ -1175,8 +1209,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p ./dist-macos
-          cp ./src-tauri/target/release/bundle/dmg/*.dmg ./dist-macos/
-          cp ./src-tauri/target/release/bundle/macos/*.app.tar.gz ./dist-macos/
+          cp ./src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg ./dist-macos/
+          cp ./src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app.tar.gz ./dist-macos/
           cp ./latest.json ./dist-macos/
 
       - name: Upload macos-bundle
@@ -1185,6 +1219,48 @@ jobs:
           name: macos-bundle
           retention-days: 1
           path: ./dist-macos/*
+
+  # Decides whether to try the other kind of Mac. Only GitHub never providing one counts: a real build
+  # failure, or someone cancelling the run, must not start another build that could go on to publish.
+  # Both look the same in `needs.build_macos_bundle.result`, so this reads the reason GitHub gives.
+  check_macos_runner:
+    needs: build_macos_bundle
+    if: always() && needs.build_macos_bundle.result != 'success' && needs.build_macos_bundle.result != 'skipped'
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # find the Mac job in this run
+      checks: read # read its annotations
+    outputs:
+      no_runner: ${{ steps.reason.outputs.no_runner }}
+    steps:
+      - name: Read why the Mac build ended
+        id: reason
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          job_id="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name == "build_macos_bundle") | .id')"
+          messages="$(gh api "repos/$REPO/check-runs/$job_id/annotations" --jq '.[].message')"
+          echo "$messages"
+          if grep -q "not acquired by Runner" <<< "$messages"; then
+            echo "no_runner=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::GitHub had no Mac of the first kind, building on the other kind instead"
+          else
+            echo "no_runner=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The same build on the other kind of Mac. Never runs alongside the first, so both can use the same
+  # artifact name and `publish` doesn't need to know which one built it.
+  build_macos_bundle_fallback:
+    needs: [prepare, check_macos_runner]
+    if: always() && needs.prepare.result == 'success' && needs.check_macos_runner.outputs.no_runner == 'true'
+    timeout-minutes: 60
+    runs-on: ${{ github.event.inputs.mac_runner == 'Apple Silicon' && 'macos-15-intel' || 'macos-latest' }}
+    steps: *macos_steps
 
   # The only job that mutates git or GitHub release state. Deliberately consolidated here - rather
   # than split across the two platform jobs, as it used to be - so nothing user-visible (branch
@@ -1195,11 +1271,17 @@ jobs:
   # pushes to the version-bump branch or calls action-gh-release, eliminating any possibility of a
   # race between two jobs writing to the same branch/release concurrently.
   publish:
-    needs: [fetch_previous_version, prepare, build_windows_bundle, build_linux_bundle, build_macos_bundle]
+    needs:
+      - fetch_previous_version
+      - prepare
+      - build_windows_bundle
+      - build_linux_bundle
+      - build_macos_bundle
+      - build_macos_bundle_fallback
     if: |
       always() &&
       needs.build_linux_bundle.result == 'success' &&
-      needs.build_macos_bundle.result == 'success' &&
+      (needs.build_macos_bundle.result == 'success' || needs.build_macos_bundle_fallback.result == 'success') &&
       (needs.build_windows_bundle.result == 'success' || needs.build_windows_bundle.result == 'skipped')
     timeout-minutes: 15
     runs-on: ubuntu-latest

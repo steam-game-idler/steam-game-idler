@@ -155,7 +155,9 @@ jobs:
   rust-macos:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
-    runs-on: macos-latest
+    # Intel, because GitHub often has no free Apple Silicon Mac and cancels the job. Nothing in the
+    # macOS code depends on the CPU, and release.yml builds the real Apple Silicon app.
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: src-tauri
