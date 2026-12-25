@@ -3,6 +3,8 @@ import type { SubscriptionDetails } from '@/shared/stores/subscriptionStore'
 import { useEffect, useState } from 'react'
 import { PAYPAL_BILLING_URL, STRIPE_BILLING_URL } from '@/shared/constants'
 import { useSubscriptionStore } from '@/shared/stores/subscriptionStore'
+import { logFrontendWarn } from '@/shared/utils/frontendLogging'
+import { fetchRemoteJson } from '@/shared/utils/remoteFile'
 
 export type BannerVariant = 'danger' | 'warning' | 'info' | 'success' | 'promo'
 export type BannerDismissal = 'session' | 'permanent'
@@ -58,24 +60,17 @@ const systemBanners: SystemBannerDef[] = [
   },
 ]
 
-const REMOTE_BANNER_URL =
-  'https://raw.githubusercontent.com/zevnda/steam-game-idler/refs/heads/main/banner.json'
-
 // Fetches the remote promo banner once on launch. Its own file so it can live in `banner.json` at
 // the repo root and be edited/rolled out without a release, matching `main`'s mechanism exactly.
 async function fetchRemoteBanner(
   setRemoteBanner: React.Dispatch<React.SetStateAction<RemoteBannerDef | null>>,
 ) {
   try {
-    const response = await fetch(REMOTE_BANNER_URL)
-    if (!response.ok) {
-      setRemoteBanner(null)
-      return
-    }
-    const data: Partial<RemoteBannerDef> = await response.json()
+    const data = (await fetchRemoteJson('banner.json')) as Partial<RemoteBannerDef> | null
     const banner = data?.id && data?.message ? (data as RemoteBannerDef) : null
     setRemoteBanner(banner)
-  } catch {
+  } catch (error) {
+    logFrontendWarn('useBanners', 'remote banner fetch failed', { error: String(error) })
     setRemoteBanner(null)
   }
 }

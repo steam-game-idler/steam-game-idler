@@ -1,4 +1,5 @@
 import { logFrontendWarn } from '@/shared/utils/frontendLogging'
+import { fetchRemoteJson } from '@/shared/utils/remoteFile'
 
 // Remote version policy - lets an already-shipped build be retired without a new release reaching
 // it first. `version-policy.json` (repo root) is hand-edited, never CI-regenerated, and kept
@@ -15,11 +16,8 @@ export interface VersionPolicy {
 
 export type VersionPolicyStatus = 'supported' | 'outdated' | 'unsupported'
 
-const VERSION_POLICY_URL =
-  'https://raw.githubusercontent.com/zevnda/steam-game-idler/main/version-policy.json'
-
 // Last successfully fetched policy, so a block still applies on a launch where the fetch fails
-// (offline, GitHub unreachable) - the version is still just as unsupported as it was last time.
+// (offline, both hosts unreachable) - the version is still just as unsupported as it was last time.
 const CACHE_KEY = 'versionPolicy'
 
 // Dev-only manual-testing hook: create `public/version-policy.dev.json` (same shape as the real
@@ -86,20 +84,14 @@ export async function fetchVersionPolicy(timeoutMs: number) {
     if (devPolicy) return devPolicy
   }
 
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const res = await fetch(VERSION_POLICY_URL, { cache: 'no-store', signal: controller.signal })
-    if (!res.ok) throw new Error(`version-policy.json responded with status ${res.status}`)
-    const policy = parsePolicy(await res.json())
+    const policy = parsePolicy(await fetchRemoteJson('version-policy.json', timeoutMs))
     if (!policy) throw new Error('version-policy.json was not a JSON object')
     localStorage.setItem(CACHE_KEY, JSON.stringify(policy))
     return policy
   } catch (error) {
     logFrontendWarn('versionPolicy', 'version policy fetch failed', { error: String(error) })
     return null
-  } finally {
-    clearTimeout(timeout)
   }
 }
 

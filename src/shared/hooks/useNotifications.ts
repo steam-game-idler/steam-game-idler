@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { logFrontendWarn } from '@/shared/utils/frontendLogging'
 import { openExternalLink } from '@/shared/utils/links'
+import { fetchRemoteJson } from '@/shared/utils/remoteFile'
 
 // Optional per-notification category in notifications.json, driving the popover's icon + label
 // (see Notifications.tsx's NOTIFICATION_TYPES). Optional and open-ended on purpose: the feed is
@@ -44,16 +46,13 @@ async function fetchNotifications() {
   }
 
   try {
-    const response = await fetch(
-      'https://raw.githubusercontent.com/zevnda/steam-game-idler/refs/heads/main/notifications.json',
-    )
-    const data: AppNotification[] = await response.json()
+    const data = (await fetchRemoteJson('notifications.json')) as AppNotification[]
     const limited = data.slice(0, MAX_NOTIFICATIONS)
     localStorage.setItem(CACHE_KEY, JSON.stringify(limited))
     localStorage.setItem(COOLDOWN_KEY, String(now + COOLDOWN_MS))
     return limited
   } catch (error) {
-    console.error('Error in (fetchNotifications):', error)
+    logFrontendWarn('useNotifications', 'notifications fetch failed', { error: String(error) })
     return []
   }
 }

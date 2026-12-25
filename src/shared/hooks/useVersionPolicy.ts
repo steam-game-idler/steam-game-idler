@@ -12,8 +12,9 @@ import {
 } from '@/shared/utils/versionPolicy'
 
 // The startup check blocks the rest of the app from mounting, so it gets a short budget - a normal
-// GitHub fetch is a few hundred ms, and a slow/unreachable one falls back to the cached policy
-// rather than holding every launch hostage.
+// GitHub fetch is a few hundred ms, a slow one leaves time for the R2 fallback (see
+// `utils/remoteFile.ts`), and if neither answers the cached policy is used rather than holding every
+// launch hostage.
 const STARTUP_TIMEOUT_MS = 2500
 // Re-checked while running so a long-lived session (tray, autostart) still gets blocked once its
 // version is retired, not only on its next launch.

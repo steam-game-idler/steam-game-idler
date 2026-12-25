@@ -37,7 +37,7 @@ See how it stacks up against other software, such as **[ArchiSteamFarm](https://
 2. Choose between **[Steam Sign-in](https://steamgameidler.com/docs/get-started/how-to-sign-in#steam-sign-in)** or **[Local Sign-in](https://steamgameidler.com/docs/get-started/how-to-sign-in#local-sign-in)** mode
 3. Start idling!
 
-Or if you prefer, you can **[build it yourself](https://steamgameidler.com/docs/get-started/build-it-yourself)** on either platform.
+Or if you prefer, you can **[build it yourself](https://steamgameidler.com/docs/get-started/build-it-yourself)** on any platform.
 
 # Features
 Refer to the **[documentation](https://steamgameidler.com/docs/)** for a detailed guide on all features and settings
