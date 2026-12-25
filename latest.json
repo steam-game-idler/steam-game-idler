@@ -1,22 +1,22 @@
 {
-  "version": "6.6.1",
+  "version": "6.6.2",
   "major": false,
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUSDh2NGF3cDBSMG9xek81a2NBWElxTlE1K2xOZHpsZ3doL05PdHBQdE11TmFrTVRYOEo3aS9YQ25hemVwdi82TlE4MWNYMkNQa25qMVNwUnQzenhGU05KekE0dUZwT0F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODU1OTQ2CWZpbGU6U3RlYW0gR2FtZSBJZGxlcl82LjYuMV94NjQtc2V0dXAubnNpcy56aXAJdmVyc2lvbjo2LjYuMQpVd29mQkd4eVdESUlGRk1qU3k5RFhxNVlzVjQ1OUlPWjgzTHlXRS8zWWRSMHRPQXp6bG1iaGR4T3p4clNaZmMwMGJMSDVGenhCeGw2MHVoUTRVVzJCQT09Cg==",
-      "url": "https://github.com/zevnda/steam-game-idler/releases/download/6.6.1/Steam.Game.Idler_6.6.1_x64-setup.nsis.zip"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUSDh2NGF3cDBSMHNURVBlL0hEcEdhRnFtMkxsd3gwWGpDNFRsa2grRVh2ZmV3Q0x2aThaenlSeUtOak1CVE1nOFhaMWpJNVhGTldGbW4yWkdQSXpUSHhLTmNJWXFMbkFzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTc3NjMyCWZpbGU6U3RlYW0gR2FtZSBJZGxlcl82LjYuMl9XaW5kb3dzX3g2NC1zZXR1cC5leGUJdmVyc2lvbjo2LjYuMgpQRTkwYUlmRzFnTStLcWprQVpVK1RhbjNjVDQrcEo5eU1VSXROU2I2RTRLQ2ZpeUhQZW5UbWlzY210THg2SkZFem8xWjV4M0xqQW1hOFFLTGdrK2VEQT09Cg==",
+      "url": "https://github.com/zevnda/steam-game-idler/releases/download/6.6.2/Steam.Game.Idler_6.6.2_Windows_x64-setup.exe"
     },
     "linux-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUSDh2NGF3cDBSMHNBdkpSQUZoMldBT0RTMlhiYWhQdUVQTVFzbGZnZVZDRGpnUFBmcU4za0ZvYzRhQWJjUzVsTVlkWmhlaU8xSTBnUlRrOFh6ZGlWYVlZQ1BZK3M0QVFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODU1OTY3CWZpbGU6U3RlYW0gR2FtZSBJZGxlcl82LjYuMV9hbWQ2NC5BcHBJbWFnZS50YXIuZ3oJdmVyc2lvbjo2LjYuMQppZHFvY2NJa2UzcUhrT3IxQVNRVkVPbU43UHE0MGFUSGdUb3M1WVNyc1N4SUV3aHhieHVsb014UWVwUDk3WDVEODJGVCs0NFlNdGgvd0FvVnRwYWpEZz09Cg==",
-      "url": "https://github.com/zevnda/steam-game-idler/releases/download/6.6.1/Steam.Game.Idler_6.6.1_amd64.AppImage.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUSDh2NGF3cDBSMGpqbTd5a01jeHp3dGNLbk1uYnVIdkkwVWxCanhqZ1ZSSzNHMGc5dTI3NEZITGtwNk1sNUhDUWFXMmY2UGhsWE5ibzAwODhDaE9oY0FnU3lMMmRvVXdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTc3NjQyCWZpbGU6U3RlYW0gR2FtZSBJZGxlcl82LjYuMl9MaW51eF9hbWQ2NC5BcHBJbWFnZQl2ZXJzaW9uOjYuNi4yCmd4SlcxbHUvRE5LR3pQcjFySFVPS1lTalRRU3JMQldOVnNsSWdOV1lTVUdRQkRMdkFsMkNyVkJOVitMYlJ1UTZsalNCZ3hVNlF0eEk5ZTRPSGFwUUNnPT0K",
+      "url": "https://github.com/zevnda/steam-game-idler/releases/download/6.6.2/Steam.Game.Idler_6.6.2_Linux_amd64.AppImage"
     },
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUSDh2NGF3cDBSMGhsR3NFeHdqUXlhU2RpaVMxOWVrY0VtUEZVc1lMWUNQanROdG1Zd2wyZU94NitGYmNWM0F1V1ZackNmekRJalpyUmpQVUNWTUN4Q2ZnMTBGMjVuQXdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODU1OTE0CWZpbGU6U3RlYW0gR2FtZSBJZGxlcl82LjYuMV9hYXJjaDY0LmFwcC50YXIuZ3oJdmVyc2lvbjo2LjYuMQplY3U0T05Qdi9SRkpCUzVaNnhpVDZyRnNtbHlPQzdWa1pmdGVTRW1DL0cyM3FiRGJKUDNSWWFmbXVDRjZaZ0M2TVNoYkpuUEJlMW9MTHpUNWIydWVDQT09Cg==",
-      "url": "https://github.com/zevnda/steam-game-idler/releases/download/6.6.1/Steam.Game.Idler_6.6.1_aarch64.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUSDh2NGF3cDBSMHJQemNZM1Mvc21UL0tVTWJTMERDeDc2clZodHpDODB0NWFSVDM4RmhYNVB5T01mTW5NcmZZVFR6NDZZaktlTVZ4MC84eGJVa0ZEZHFtNEpWZDhnc3dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTc4NTI1CWZpbGU6U3RlYW0gR2FtZSBJZGxlcl82LjYuMl9tYWNPU19BcHBsZS1TaWxpY29uLmFwcC50YXIuZ3oJdmVyc2lvbjo2LjYuMgpiMHgvZk0vR21zQm1nbHExd2pDYytrbzdNSVIvTzdmcGNHcmY3VkxtQnQ3MURERFcxeFVjQjdQMVVqZnBXVjJmZk8wQ1pmVGhoUmM3cy8vWFBLTG5EQT09Cg==",
+      "url": "https://github.com/zevnda/steam-game-idler/releases/download/6.6.2/Steam.Game.Idler_6.6.2_macOS_Apple-Silicon.app.tar.gz"
     },
     "linux-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUSDh2NGF3cDBSMGtoZmlPZTNWcjBjakhhNGg3bzFrV29NdTlHajNvME1LVnBvZE9ZV1ZyQUhqTTJKdHI1L3d0RC9YejE1bXpEV3JZdW8wWmV1QkwvN2duTjEyKzdNZlFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3ODU1OTM5CWZpbGU6U3RlYW0gR2FtZSBJZGxlcl82LjYuMV9hYXJjaDY0LkFwcEltYWdlLnRhci5negl2ZXJzaW9uOjYuNi4xCmRiZlEzMk9tSkRmVUNJREc0OFd0SW5zVytqYi9jZHZDNHM4OWRwZ2V0RkR6eTJ4aWRSVW8zYUdlWU1SamlIL0F6bCtaVGFXMlp5a3pHR21aRDg0OENRPT0K",
-      "url": "https://github.com/zevnda/steam-game-idler/releases/download/6.6.1/Steam.Game.Idler_6.6.1_aarch64.AppImage.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUSDh2NGF3cDBSMGtXR2l4OUJ0d0JXcFcrcmN4dHpNNG45MmhDUWVRZXJvaDEwR2VQMS9aUkY1SVpFWW1KRThBazMxNzZDdXRiNU1QRW1vVit2WHZwNFRPS3RVdVF0eVF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTc3NTM2CWZpbGU6U3RlYW0gR2FtZSBJZGxlcl82LjYuMl9MaW51eF9hYXJjaDY0LkFwcEltYWdlCXZlcnNpb246Ni42LjIKRUhzbHFvbTBsUEpUMk9kc3poZEF2Q1FyS21PVFJjNVNVeHhUT1FPMXc2VVNLVGJFczl5blB5MW4ySmVyL1h2ZlJZNzViVXhvbnI2UHZENlA4cUU2QUE9PQo=",
+      "url": "https://github.com/zevnda/steam-game-idler/releases/download/6.6.2/Steam.Game.Idler_6.6.2_Linux_aarch64.AppImage"
     }
   }
 }
