@@ -29,7 +29,9 @@
       "copyAppId": "复制 App ID",
       "appIdCopied": "App ID 已复制",
       "cardFarmingBlacklist": "挂卡黑名单",
-      "lists": "列表"
+      "lists": "列表",
+      "hide": "隐藏游戏",
+      "unhide": "显示游戏"
     },
     "copyFailed": "无法复制到剪贴板",
     "minutes": "分钟",
@@ -55,7 +57,8 @@
       "namePlaceholder": "例如：轻音少女！剧场版",
       "appIdLabel": "应用 ID",
       "appIdPlaceholder": "例如：518440",
-      "duplicateError": "此应用 ID 已在列表中"
+      "duplicateError": "此应用 ID 已在列表中",
+      "hiddenError": "此游戏已被隐藏，请先在「游戏」页面取消隐藏"
     },
     "search": {
       "placeholder": "搜索",
@@ -468,6 +471,13 @@
       "empty": {
         "title": "未找到游戏",
         "description": "此账号尚未拥有任何游戏"
+      },
+      "hidden": {
+        "title": "隐藏的游戏",
+        "unhideAll": "全部显示",
+        "allHidden": "该账户的所有游戏均已隐藏",
+        "toastTitle": "{{name}} 现已隐藏",
+        "undo": "撤销"
       },
       "errors": {
         "title": "无法加载游戏",
