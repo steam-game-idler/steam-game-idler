@@ -19,6 +19,8 @@ pub(crate) mod web_api;
 
 use serde::{Deserialize, Serialize};
 
+use crate::hidden_games::HiddenGame;
+
 /// The shape both backends' ownership checks produce before Web API enrichment - mirrors
 /// `libs/SteamUtility/Core/Models/OwnedGame.cs` exactly, including its nullable `name` (neither
 /// backend has a reliable name-resolution path of its own - see that model's doc comment).
@@ -102,4 +104,7 @@ pub struct OwnedGamesResult {
     /// `web_api::GetOwnedGamesResponse`). Always `false` for agent mode, which never depends on
     /// the Web API for ownership completeness - see `RawOwnedGame`'s doc comment.
     pub possibly_private: bool,
+    /// The account's hidden games. `games` above still includes them - see `hidden_games`'s module
+    /// doc comment for why the split is left to the frontend.
+    pub hidden: Vec<HiddenGame>,
 }

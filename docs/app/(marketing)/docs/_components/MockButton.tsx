@@ -10,6 +10,8 @@ import {
   TbCopy,
   TbDeviceGamepad2,
   TbExternalLink,
+  TbEye,
+  TbEyeOff,
   TbGift,
   TbHammer,
   TbHeart,
@@ -93,6 +95,10 @@ type ButtonType =
   | 'blacklist'
   | 'refresh'
   | 'manual-add'
+  | 'hide-game'
+  | 'hidden-games'
+  | 'unhide'
+  | 'unhide-all'
 
 interface MockButtonProps {
   type: ButtonType
@@ -485,6 +491,31 @@ export default function MockButton({ type, content }: MockButtonProps) {
     return (
       <span className='inline-flex align-middle items-center justify-center bg-fd-muted text-[12px] font-semibold px-2 rounded-full shadow-sm select-none gap-1 h-8'>
         <TbPlus fontSize={16} className='inline' />
+      </span>
+    )
+  } else if (type === 'hide-game') {
+    return (
+      <span className='inline-flex align-middle items-center justify-center bg-fd-muted text-[12px] font-semibold px-2 rounded-full shadow-sm select-none gap-1'>
+        <TbEyeOff fontSize={16} className='inline' /> Hide Game
+      </span>
+    )
+  } else if (type === 'hidden-games') {
+    return (
+      <span className='inline-flex align-middle items-center justify-center bg-fd-muted text-[12px] font-semibold px-2 rounded-full shadow-sm select-none gap-1 h-8'>
+        <TbEyeOff fontSize={16} className='inline' /> 3
+      </span>
+    )
+  } else if (type === 'unhide') {
+    return (
+      // White like the app's buttons on top of game art
+      <span className='inline-flex align-middle items-center justify-center bg-white text-black w-7 h-7 rounded-lg shadow-sm select-none'>
+        <TbEye fontSize={16} className='inline' />
+      </span>
+    )
+  } else if (type === 'unhide-all') {
+    return (
+      <span className='inline-flex align-middle items-center justify-center bg-fd-muted text-[12px] font-semibold px-2 rounded-full shadow-sm select-none gap-1'>
+        <TbEye fontSize={16} className='inline' /> Unhide all
       </span>
     )
   } else if (type === 'pay-paypal') {

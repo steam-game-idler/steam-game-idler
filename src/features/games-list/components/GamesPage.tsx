@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RiSearchLine } from 'react-icons/ri'
-import { TbRefresh } from 'react-icons/tb'
+import { TbEyeOff, TbRefresh } from 'react-icons/tb'
 import { useGamesList } from '../hooks/useGamesList'
 import { errorMessageKey } from '../utils/errorMessageKey'
 import { GamesList } from './GamesList'
+import { HiddenGamesView } from './HiddenGamesView'
 import { NoGamesBanner } from './NoGamesBanner'
 import { Alert, Button, EmptyState, Skeleton, Typography } from '@heroui/react'
 import { useRouter } from 'next/router'
@@ -16,11 +17,13 @@ import { GameGridSkeleton } from '@/shared/components/GameGridSkeleton'
 import { GameSortSelect } from '@/shared/components/GameSortSelect'
 import { useOwnedGameSort } from '@/shared/hooks/useOwnedGameSort'
 import { searchGames } from '@/shared/search/fuzzySearch'
+import { useHiddenGamesViewStore } from '@/shared/stores/hiddenGamesViewStore'
 import { useSearchStore } from '@/shared/stores/searchStore'
-import { useSessionStore } from '@/shared/stores/sessionStore'
+import { getAccountKey, useSessionStore } from '@/shared/stores/sessionStore'
 import { useSettingsModalStore } from '@/shared/stores/settingsModalStore'
 import { useSortPreferencesStore } from '@/shared/stores/sortPreferencesStore'
 import { openExternalLink } from '@/shared/utils/links'
+import { switchViewWithTransition } from '@/shared/utils/pageTransition'
 import { OWNED_GAME_SORT_LABEL_KEYS, sortOwnedGames } from '@/shared/utils/sortOwnedGames'
 
 const STEAM_PRIVACY_SETTINGS_URL = 'https://steamcommunity.com/my/edit/settings'
@@ -48,8 +51,19 @@ export const GamesPage = () => {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const account = useSessionStore(state => state.account)
-  const { phase, games, isRefreshing, isManualRefreshing, errorCode, possiblyPrivate, refresh } =
-    useGamesList()
+  const {
+    phase,
+    games,
+    hiddenGames,
+    isRefreshing,
+    isManualRefreshing,
+    errorCode,
+    possiblyPrivate,
+    refresh,
+  } = useGamesList()
+  const hiddenViewAccount = useHiddenGamesViewStore(state => state.accountKey)
+  const openHiddenView = useHiddenGamesViewStore(state => state.open)
+  const closeHiddenView = useHiddenGamesViewStore(state => state.close)
   const {
     appIds: idlingAppIds,
     startTimes: idleStartTimes,
@@ -107,8 +121,26 @@ export const GamesPage = () => {
     }
   }, [account, router])
 
+  // Unhiding the last one goes back to the library, and stays there when another gets hidden later
+  useEffect(() => {
+    if (hiddenGames.length === 0) closeHiddenView()
+  }, [hiddenGames.length, closeHiddenView])
+
+  // Coming back from another page always starts on the library
+  useEffect(() => closeHiddenView, [closeHiddenView])
+
   if (!account) {
     return null
+  }
+
+  if (hiddenGames.length > 0 && hiddenViewAccount === getAccountKey(account)) {
+    return (
+      <HiddenGamesView
+        account={account}
+        hiddenGames={hiddenGames}
+        onBack={() => switchViewWithTransition('page', closeHiddenView)}
+      />
+    )
   }
 
   const errorAlert = errorCode && (
@@ -149,6 +181,19 @@ export const GamesPage = () => {
         value={effectiveSortStyle}
         onChange={style => setSortStyle('games', style)}
       />
+      {/* Only there once something is hidden: most people never need it */}
+      {hiddenGames.length > 0 && (
+        <Button
+          aria-label={t('dashboard.games.hidden.title')}
+          variant='secondary'
+          onPress={() =>
+            switchViewWithTransition('page', () => openHiddenView(getAccountKey(account)))
+          }
+        >
+          <TbEyeOff fontSize={18} />
+          {hiddenGames.length.toLocaleString()}
+        </Button>
+      )}
       <Button
         isIconOnly
         aria-label={t('common.actions.refresh')}

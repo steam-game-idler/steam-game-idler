@@ -18,7 +18,13 @@ export function showErrorToast(
   toastFn(
     message,
     href
-      ? { actionProps: { children: learnMoreLabel, onPress: () => openExternalLink(href) } }
+      ? {
+          actionProps: {
+            children: learnMoreLabel,
+            size: 'sm',
+            onPress: () => openExternalLink(href),
+          },
+        }
       : undefined,
   )
 }

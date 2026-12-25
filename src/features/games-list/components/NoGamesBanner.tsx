@@ -3,6 +3,7 @@ import { TbPlayerPlayFilled, TbRefresh, TbTrophyFilled } from 'react-icons/tb'
 import { Button } from '@heroui/react'
 import { PageBanner, PageBannerPreview } from '@/shared/components/dashboard/PageBanner'
 import { GamePosterAction, GamePosterCard } from '@/shared/components/GamePosterCard'
+import { useGamesListStore } from '@/shared/stores/gamesListStore'
 import { PREVIEW_GAMES } from '@/shared/utils/previewGameArt'
 
 const CARDS = [PREVIEW_GAMES.vampireSurvivors, PREVIEW_GAMES.dispatch, PREVIEW_GAMES.portal2]
@@ -42,10 +43,11 @@ interface NoGamesBannerProps {
   onRefresh: () => void
 }
 
-// The account's library itself is empty. Shared by every page listing the whole library: Games, and
-// the All Games tabs on Favorites, Auto Idle and Achievement Unlocker.
+// The account's library itself is empty, or every game in it is hidden. Shared by every page listing
+// the whole library: Games, and the All Games tabs on Favorites, Auto Idle and Achievement Unlocker.
 export const NoGamesBanner = ({ isRefreshing, onRefresh }: NoGamesBannerProps) => {
   const { t } = useTranslation()
+  const isAllHidden = useGamesListStore(state => state.ownedGames.length > 0)
 
   return (
     <PageBanner
@@ -60,7 +62,9 @@ export const NoGamesBanner = ({ isRefreshing, onRefresh }: NoGamesBannerProps) =
         </Button>
       }
       art={<NoGamesPreview />}
-      description={t('dashboard.games.empty.description')}
+      description={t(
+        isAllHidden ? 'dashboard.games.hidden.allHidden' : 'dashboard.games.empty.description',
+      )}
       title={t('dashboard.games.empty.title')}
     />
   )

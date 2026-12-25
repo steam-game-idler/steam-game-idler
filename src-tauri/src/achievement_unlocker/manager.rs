@@ -41,6 +41,7 @@ use crate::auto_idle;
 use crate::card_farming;
 use crate::error::AppResult;
 use crate::games::commands::GamesAccount;
+use crate::hidden_games;
 use crate::idling::{self, IdleTarget, IdlingManager};
 use crate::steam_agent::{self, AgentManager};
 use crate::steam_utility_exe;
@@ -136,6 +137,41 @@ struct UnlockerSession {
     /// see that method's doc comment for the resurrection this closes.
     idling_apps: Arc<Mutex<HashMap<u32, String>>>,
     excluded_app_ids: Arc<Mutex<HashSet<u32>>>,
+    game_stops: Arc<GameStops>,
+}
+
+/// One stop flag per game a worker currently holds, so a single game can be stopped without ending
+/// the session. [`unlock_game`] only watches its own game's flag, so stopping the whole session has
+/// to set every one of them ([`Self::stop_all`]) as well as the session's own flag.
+#[derive(Default)]
+struct GameStops(Mutex<HashMap<u32, Arc<AtomicBool>>>);
+
+impl GameStops {
+    /// Registers a game a worker just picked up. Reads `session_stopped` under the lock, so a
+    /// session stop landing at the same moment is seen either here or by [`Self::stop_all`].
+    async fn register(&self, app_id: u32, session_stopped: &AtomicBool) -> Arc<AtomicBool> {
+        let mut flags = self.0.lock().await;
+        let flag = Arc::new(AtomicBool::new(session_stopped.load(Ordering::SeqCst)));
+        flags.insert(app_id, flag.clone());
+        flag
+    }
+
+    async fn unregister(&self, app_id: u32) {
+        self.0.lock().await.remove(&app_id);
+    }
+
+    async fn stop(&self, app_id: u32) {
+        if let Some(flag) = self.0.lock().await.get(&app_id) {
+            flag.store(true, Ordering::SeqCst);
+        }
+    }
+
+    /// Call after setting the session's own flag - see [`Self::register`].
+    async fn stop_all(&self) {
+        for flag in self.0.lock().await.values() {
+            flag.store(true, Ordering::SeqCst);
+        }
+    }
 }
 
 /// Tracks at most one unlocker session per account (keyed by resolved SteamID64, matching
@@ -189,6 +225,7 @@ impl AchievementUnlockerManager {
         let max_concurrent_games = Arc::new(AtomicU32::new(worker_count));
         let idling_apps: Arc<Mutex<HashMap<u32, String>>> = Arc::new(Mutex::new(HashMap::new()));
         let excluded_app_ids: Arc<Mutex<HashSet<u32>>> = Arc::new(Mutex::new(HashSet::new()));
+        let game_stops = Arc::new(GameStops::default());
 
         let handle = tokio::spawn(run_loop(
             app_handle.clone(),
@@ -199,6 +236,7 @@ impl AchievementUnlockerManager {
             stopped.clone(),
             idling_apps.clone(),
             excluded_app_ids.clone(),
+            game_stops.clone(),
         ));
 
         let snapshot = state.lock().await.clone();
@@ -211,6 +249,7 @@ impl AchievementUnlockerManager {
                 max_concurrent_games,
                 idling_apps,
                 excluded_app_ids,
+                game_stops,
             },
         );
         Ok(snapshot)
@@ -238,6 +277,7 @@ impl AchievementUnlockerManager {
             return Ok(());
         };
         session.stopped.store(true, Ordering::SeqCst);
+        session.game_stops.stop_all().await;
         let _ = session.handle.await;
         Ok(())
     }
@@ -300,6 +340,43 @@ impl AchievementUnlockerManager {
             );
         }
         removed
+    }
+
+    /// Stops working on `app_id` in a running session, unlocking and idling both, and lets its
+    /// worker move on to the next game - for a game the user just hid. The queue entry isn't
+    /// touched: the hidden game is left out of later passes by `cache::read`, and unhiding it
+    /// brings it back into the next one. Callers must hide the game before calling this, since a
+    /// worker about to start it only checks the hidden list (see `run_unlock_phase`).
+    pub async fn drop_game(&self, app_handle: &AppHandle, steam_id: &str, app_id: u32) {
+        let (state, idling_apps, game_stops) = {
+            let sessions = self.sessions.lock().await;
+            let Some(session) = sessions.get(steam_id) else {
+                return;
+            };
+            (
+                session.state.clone(),
+                session.idling_apps.clone(),
+                session.game_stops.clone(),
+            )
+        };
+        game_stops.stop(app_id).await;
+        idling_apps.lock().await.remove(&app_id);
+
+        let removed = {
+            let mut s = state.lock().await;
+            let before = s.active.len() + s.queued.len();
+            s.active.retain(|g| g.app_id != app_id);
+            s.queued.retain(|g| g.app_id != app_id);
+            before != s.active.len() + s.queued.len()
+        };
+        if removed {
+            tracing::info!(
+                steam_id,
+                app_id,
+                "achievement unlocker: game dropped from session (hidden by the user)"
+            );
+            emit_state(app_handle, steam_id, &state).await;
+        }
     }
 
     async fn remove(&self, steam_id: &str) {
@@ -1028,6 +1105,7 @@ async fn bump_scan_progress(
 /// achievement is unlocked or the per-game max-unlocks override is reached (matches `main`'s
 /// `unlockAchievements`). Settings are read once at the start and reused for the whole game, same
 /// as `main` - a mid-run settings change only takes effect for the *next* game a worker picks up.
+/// `stopped` is this game's own flag (see [`GameStops`]), set for a session stop as well.
 #[allow(clippy::too_many_arguments)]
 async fn unlock_game(
     app_handle: &AppHandle,
@@ -1386,6 +1464,7 @@ async fn run_unlock_phase(
     state: &Arc<Mutex<AchievementUnlockerState>>,
     idling_apps: &Arc<Mutex<HashMap<u32, String>>>,
     excluded_app_ids: &Arc<Mutex<HashSet<u32>>>,
+    game_stops: &Arc<GameStops>,
     stopped: &Arc<AtomicBool>,
 ) {
     state.lock().await.queued = ready
@@ -1407,6 +1486,7 @@ async fn run_unlock_phase(
         let state = state.clone();
         let idling_apps = idling_apps.clone();
         let excluded_app_ids = excluded_app_ids.clone();
+        let game_stops = game_stops.clone();
         let stopped = stopped.clone();
 
         handles.push(tokio::spawn(async move {
@@ -1423,13 +1503,29 @@ async fn run_unlock_phase(
                     .queued
                     .retain(|q| q.app_id != game.app_id);
 
+                // Registered before the hidden check, not after: a game hidden between the two is
+                // then caught by its flag, and one hidden any earlier by the check.
+                let game_stopped = game_stops.register(game.app_id, &stopped).await;
+                let is_hidden = hidden_games::cache::app_ids(&app_handle, &steam_id)
+                    .await
+                    .is_ok_and(|hidden| hidden.contains(&game.app_id));
+                if is_hidden {
+                    tracing::info!(app_id = game.app_id, name = %game.name, "achievement unlocker: skipping hidden game");
+                    game_stops.unregister(game.app_id).await;
+                    emit_state(&app_handle, &steam_id, &state).await;
+                    continue;
+                }
+
                 if is_first {
                     add_active(&state, &game, true).await;
                     emit_state(&app_handle, &steam_id, &state).await;
-                    if wait_ticking(INITIAL_DELAY, &stopped).await {
+                    // Either the session was stopped (the loop's own check ends it) or just this
+                    // game was (the worker carries on with the next one).
+                    if wait_ticking(INITIAL_DELAY, &game_stopped).await {
+                        game_stops.unregister(game.app_id).await;
                         remove_active(&state, game.app_id).await;
                         emit_state(&app_handle, &steam_id, &state).await;
-                        break;
+                        continue;
                     }
                     update_game(&state, game.app_id, |g| {
                         g.is_initial_delay = false;
@@ -1444,12 +1540,11 @@ async fn run_unlock_phase(
                             next_name = %game.name,
                             "achievement unlocker: switching to next game shortly"
                         );
-                        if wait_ticking(INTER_GAME_DELAY, &stopped).await {
-                            break;
-                        }
+                        wait_ticking(INTER_GAME_DELAY, &game_stopped).await;
                     }
-                    if stopped.load(Ordering::SeqCst) {
-                        break;
+                    if game_stopped.load(Ordering::SeqCst) {
+                        game_stops.unregister(game.app_id).await;
+                        continue;
                     }
                     add_active(&state, &game, false).await;
                 }
@@ -1464,10 +1559,11 @@ async fn run_unlock_phase(
                     &state,
                     &idling_apps,
                     &excluded_app_ids,
-                    &stopped,
+                    &game_stopped,
                 )
                 .await;
 
+                game_stops.unregister(game.app_id).await;
                 remove_active(&state, game.app_id).await;
                 emit_state(&app_handle, &steam_id, &state).await;
             }
@@ -1569,6 +1665,7 @@ async fn run_loop(
     stopped: Arc<AtomicBool>,
     idling_apps: Arc<Mutex<HashMap<u32, String>>>,
     excluded_app_ids: Arc<Mutex<HashSet<u32>>>,
+    game_stops: Arc<GameStops>,
 ) {
     let end_reason;
 
@@ -1653,6 +1750,7 @@ async fn run_loop(
             &state,
             &idling_apps,
             &excluded_app_ids,
+            &game_stops,
             &stopped,
         )
         .await;
@@ -1714,6 +1812,34 @@ mod tests {
         assert!(max_playtime_applies(true, &excluded, 570).await);
         assert!(!max_playtime_applies(false, &excluded, 570).await);
         assert!(!max_playtime_applies(true, &excluded, 440).await);
+    }
+
+    #[tokio::test]
+    async fn stopping_one_game_leaves_the_others_running() {
+        let session_stopped = AtomicBool::new(false);
+        let stops = GameStops::default();
+        let hidden = stops.register(440, &session_stopped).await;
+        let other = stops.register(570, &session_stopped).await;
+
+        stops.stop(440).await;
+
+        assert!(hidden.load(Ordering::SeqCst));
+        assert!(!other.load(Ordering::SeqCst));
+        assert!(!session_stopped.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn stopping_the_session_stops_every_game() {
+        let session_stopped = AtomicBool::new(false);
+        let stops = GameStops::default();
+        let before = stops.register(440, &session_stopped).await;
+
+        session_stopped.store(true, Ordering::SeqCst);
+        stops.stop_all().await;
+        let after = stops.register(570, &session_stopped).await;
+
+        assert!(before.load(Ordering::SeqCst));
+        assert!(after.load(Ordering::SeqCst));
     }
 
     fn scanned(id: &str) -> ScannedAchievement {

@@ -12,6 +12,15 @@ export type GameListName =
   | 'cardFarmingWhitelist'
   | 'cardFarmingBlacklist'
 
+// The command that reads each list
+export const GAME_LIST_GETTERS: Record<GameListName, string> = {
+  favorites: 'get_favorites',
+  achievementUnlockerQueue: 'get_achievement_unlocker_queue',
+  autoIdleList: 'get_auto_idle_list',
+  cardFarmingWhitelist: 'get_card_farming_whitelist',
+  cardFarmingBlacklist: 'get_card_farming_blacklist',
+}
+
 const bus = new EventTarget()
 
 export function emitGameListChange<T>(list: GameListName, entries: T[]) {

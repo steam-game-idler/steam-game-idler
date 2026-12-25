@@ -889,6 +889,14 @@ html[data-view-transition='achievement-manager'] .achievement-manager-transition
   }
 }
 
+/* HeroUI pins a toast's icon to the top but centres its text, so a button beside them, being taller
+   than the icon, leaves the icon sitting above the text. Toasts with a description keep the icon at
+   the top, level with their title. */
+.toast:has(> [data-slot='toast-action-button']):not(:has([data-slot='toast-description']))
+  > .toast__indicator {
+  align-self: center;
+}
+
 /* PageToolbar.tsx - a full-width bar in the page's own colour, with content scrolling beneath it.
    `--page-toolbar-height` is its usual height: 40px controls with 14px of `py-3.5` either side.
    Cancelling that from the layout pulls the content up behind the bar, and the content's own top

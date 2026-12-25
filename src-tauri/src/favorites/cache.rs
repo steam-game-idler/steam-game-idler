@@ -10,6 +10,9 @@
 //! or per-path map, unlike the reference app's `custom_lists.rs`) is proportionate here since this
 //! module only ever manages one list per account and mutation volume is low (interactive clicks,
 //! not a hot path).
+//!
+//! Everything returned from here leaves out the account's hidden games, which stay in the file -
+//! see `hidden_games`.
 
 use std::fs;
 use std::path::PathBuf;
@@ -21,6 +24,7 @@ use tokio::sync::Mutex;
 
 use crate::error::{AppError, AppResult};
 use crate::fs_utils::atomic_write_json;
+use crate::hidden_games;
 use crate::platform;
 
 use super::FavoriteEntry;
@@ -77,7 +81,8 @@ fn write_unlocked(
 
 pub async fn read(app_handle: &AppHandle, steam_id: &str) -> AppResult<Vec<FavoriteEntry>> {
     let _guard = WRITE_LOCK.lock().await;
-    read_unlocked(app_handle, steam_id)
+    let favorites = read_unlocked(app_handle, steam_id)?;
+    hidden_games::cache::visible(app_handle, steam_id, favorites, |g| g.app_id).await
 }
 
 /// Adds `game` if no entry with the same `app_id` already exists - idempotent, not an error, if
@@ -93,7 +98,7 @@ pub async fn add(
         favorites.push(game);
         write_unlocked(app_handle, steam_id, &favorites)?;
     }
-    Ok(favorites)
+    hidden_games::cache::visible(app_handle, steam_id, favorites, |g| g.app_id).await
 }
 
 /// Removes any entry matching `app_id` - idempotent, not an error, if it isn't favorited. Returns
@@ -107,16 +112,21 @@ pub async fn remove(
     let mut favorites = read_unlocked(app_handle, steam_id)?;
     favorites.retain(|f| f.app_id != app_id);
     write_unlocked(app_handle, steam_id, &favorites)?;
-    Ok(favorites)
+    hidden_games::cache::visible(app_handle, steam_id, favorites, |g| g.app_id).await
 }
 
 /// Bulk-replaces the whole list, preserving the given order - used after drag-reorder.
+/// Hidden games aren't in the given list, so they're merged back in rather than lost.
 pub async fn set_order(
     app_handle: &AppHandle,
     steam_id: &str,
     favorites: Vec<FavoriteEntry>,
 ) -> AppResult<Vec<FavoriteEntry>> {
     let _guard = WRITE_LOCK.lock().await;
+    let stored = read_unlocked(app_handle, steam_id)?;
+    let favorites =
+        hidden_games::cache::merge_reordered(app_handle, steam_id, stored, favorites, |g| g.app_id)
+            .await?;
     write_unlocked(app_handle, steam_id, &favorites)?;
-    Ok(favorites)
+    hidden_games::cache::visible(app_handle, steam_id, favorites, |g| g.app_id).await
 }

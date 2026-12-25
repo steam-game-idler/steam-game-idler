@@ -23,6 +23,7 @@ import { AdSlot } from '@/shared/components/pro/AdSlot'
 import { GoPro } from '@/shared/components/pro/GoPro'
 import { useAchievementUnlockerStore } from '@/shared/stores/achievementUnlockerStore'
 import { useCardFarmingStore } from '@/shared/stores/cardFarmingStore'
+import { useHiddenGamesViewStore } from '@/shared/stores/hiddenGamesViewStore'
 import { useIdlingStore } from '@/shared/stores/idlingStore'
 import { useSettingsModalStore } from '@/shared/stores/settingsModalStore'
 import { NARROW_WINDOW_QUERY, useSidebarStore } from '@/shared/stores/sidebarStore'
@@ -48,6 +49,8 @@ interface SidebarItemConfig {
   // unowned free game still claimable, mirroring `main`'s sidebar highlight but scoped to the icon
   // rather than also recoloring the label.
   goldWhenClaimable?: boolean
+  // The Games link also leaves that page's Hidden games view - see hiddenGamesViewStore.ts.
+  closesHiddenGames?: boolean
 }
 
 interface SidebarSectionConfig {
@@ -61,7 +64,12 @@ const sections: SidebarSectionConfig[] = [
   {
     id: 'games',
     items: [
-      { href: '/dashboard', icon: TbDeviceGamepad2, labelKey: 'dashboard.sidebar.nav.games' },
+      {
+        href: '/dashboard',
+        icon: TbDeviceGamepad2,
+        labelKey: 'dashboard.sidebar.nav.games',
+        closesHiddenGames: true,
+      },
       {
         href: '/dashboard/idling',
         icon: TbPlayerPlay,
@@ -124,6 +132,8 @@ export const Sidebar = () => {
   const isUnlocking = useAchievementUnlockerStore(state => state.state.isRunning)
   const { freeGames } = useFreeGames()
   const hasClaimableFreeGames = freeGames.length > 0
+  const isHiddenViewOpen = useHiddenGamesViewStore(state => state.accountKey !== null)
+  const closeHiddenView = useHiddenGamesViewStore(state => state.close)
   const openSettings = useSettingsModalStore(state => state.open)
   const collapsed = useSidebarStore(state => state.collapsed)
   const hydrated = useSidebarStore(state => state.hydrated)
@@ -180,6 +190,10 @@ export const Sidebar = () => {
                   (item.runningWhenIdling && isIdling) ||
                   (item.runningWhenFarming && isFarming) ||
                   (item.runningWhenUnlocking && isUnlocking)
+                }
+                // Only while it's open, so a click otherwise doesn't crossfade the page to itself
+                onReselect={
+                  item.closesHiddenGames && isHiddenViewOpen ? closeHiddenView : undefined
                 }
               />
             ))}

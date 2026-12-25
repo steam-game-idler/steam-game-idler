@@ -10,6 +10,9 @@
 //! Enforced in two places: `commands::get_games_with_drops` filters blacklisted app IDs out of the
 //! browse list entirely, and `manager::resolve_candidates` filters them out of every outer-loop
 //! iteration's eligible pool, so a game can never be farmed while blacklisted.
+//!
+//! Everything returned from here leaves out the account's hidden games, which stay in the file -
+//! see `hidden_games`.
 
 use std::fs;
 use std::path::PathBuf;
@@ -21,6 +24,7 @@ use tokio::sync::Mutex;
 
 use crate::error::{AppError, AppResult};
 use crate::fs_utils::atomic_write_json;
+use crate::hidden_games;
 use crate::platform;
 
 const CACHE_FILE_NAME: &str = "card_farming_blacklist.json";
@@ -92,7 +96,8 @@ pub async fn read(
     steam_id: &str,
 ) -> AppResult<Vec<CardFarmingBlacklistEntry>> {
     let _guard = WRITE_LOCK.lock().await;
-    read_unlocked(app_handle, steam_id)
+    let blacklist = read_unlocked(app_handle, steam_id)?;
+    hidden_games::cache::visible(app_handle, steam_id, blacklist, |g| g.app_id).await
 }
 
 /// Adds `game` if no entry with the same `app_id` already exists - idempotent, not an error, if
@@ -108,7 +113,7 @@ pub async fn add(
         blacklist.push(game);
         write_unlocked(app_handle, steam_id, &blacklist)?;
     }
-    Ok(blacklist)
+    hidden_games::cache::visible(app_handle, steam_id, blacklist, |g| g.app_id).await
 }
 
 /// Removes any entry matching `app_id` - idempotent, not an error, if it isn't blacklisted.
@@ -122,7 +127,7 @@ pub async fn remove(
     let mut blacklist = read_unlocked(app_handle, steam_id)?;
     blacklist.retain(|g| g.app_id != app_id);
     write_unlocked(app_handle, steam_id, &blacklist)?;
-    Ok(blacklist)
+    hidden_games::cache::visible(app_handle, steam_id, blacklist, |g| g.app_id).await
 }
 
 /// Empties the whole blacklist - mirrors `queue::set_order`'s bulk-replace, used by the

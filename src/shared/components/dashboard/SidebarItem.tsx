@@ -26,6 +26,8 @@ interface SidebarItemProps {
   // Driven by Sidebar.tsx's `goldWhenClaimable` (free games only) - just the icon goes gold, the
   // label/active-state styling is untouched, so this doesn't compete with `isActive`/`running`.
   iconHighlighted?: boolean
+  // Runs when this page's link is clicked while already on it, for a page with a sub-view to leave.
+  onReselect?: () => void
 }
 
 // Live-status marker for a feature that's currently running. A small accent dot with a slow,
@@ -60,6 +62,7 @@ export const SidebarItem = ({
   running = false,
   collapsed = false,
   iconHighlighted = false,
+  onReselect,
 }: SidebarItemProps) => {
   const { t } = useTranslation()
   const router = useRouter()
@@ -87,7 +90,7 @@ export const SidebarItem = ({
       // the crossfade - see pageTransition.ts.
       onClick={event => {
         event.preventDefault()
-        void navigateWithPageTransition(router, href)
+        void navigateWithPageTransition(router, href, isActive ? onReselect : undefined)
       }}
     >
       {/* Sits in the sidebar's 8px side padding, against the edge of the window. Always mounted so

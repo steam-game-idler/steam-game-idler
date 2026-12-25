@@ -4,7 +4,8 @@ import type {
   GameWithDrops,
   SteamCookies,
 } from '../types'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useGamesListStore } from '@/shared/stores/gamesListStore'
 import { useSessionStore } from '@/shared/stores/sessionStore'
 import { onGameListChange } from '@/shared/utils/gameListsBus'
 import { invoke } from '@/shared/utils/invoke'
@@ -108,5 +109,14 @@ export const useGamesWithDrops = () => {
     [],
   )
 
-  return { games, blacklistedGames, isLoading, errorCode, refresh, removeGame }
+  // A scrape already leaves hidden games out. This covers a game hidden since, and keeps it in the
+  // lists underneath so undoing that shows it again without another scrape.
+  const hiddenGames = useGamesListStore(state => state.hiddenGames)
+  const visibleLists = useMemo(() => {
+    const hiddenIds = new Set(hiddenGames.map(game => game.appId))
+    const isVisible = (game: GameWithDrops) => !hiddenIds.has(game.appId)
+    return { games: games.filter(isVisible), blacklistedGames: blacklistedGames.filter(isVisible) }
+  }, [games, blacklistedGames, hiddenGames])
+
+  return { ...visibleLists, isLoading, errorCode, refresh, removeGame }
 }

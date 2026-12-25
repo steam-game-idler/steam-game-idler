@@ -420,7 +420,7 @@ pub struct LibraryBulkSetResult {
 }
 
 /// Debug-tab action: locks (`unlock: false`) or unlocks (`unlock: true`) every achievement in
-/// every app the account owns - freshly fetched via `games::commands::all_owned_app_ids`, not the
+/// every app the account owns, except hidden games - freshly fetched via `games::commands::all_owned_app_ids`, not the
 /// games-list page's cache, so mods/tools/etc. are covered regardless of that page's "games only"
 /// display setting (see that function for each mode's reach). Each app first goes through
 /// `web_api::confirm_empty_schema` - most libraries are dominated by achievement-less titles, and
@@ -469,6 +469,7 @@ pub async fn set_all_owned_games_achievements(
     }
 
     let app_ids = match crate::games::commands::all_owned_app_ids(
+        &app_handle,
         &account,
         agent_manager.inner(),
         &steam_id,

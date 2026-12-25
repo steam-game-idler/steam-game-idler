@@ -22,6 +22,7 @@ use crate::async_utils::wait_ticking;
 use crate::auto_idle;
 use crate::error::{AppError, AppResult};
 use crate::games::{self, commands::GamesAccount};
+use crate::hidden_games;
 use crate::idling::{self, IdleTarget, IdlingManager};
 use crate::steam_agent::{self, AgentManager};
 use crate::steam_community::credentials;
@@ -182,11 +183,17 @@ async fn resolve_candidates(
     let games_by_app_id: HashMap<u32, GameWithDrops> =
         games.into_iter().map(|g| (g.app_id, g)).collect();
 
-    let blacklisted: HashSet<u32> = blacklist::read(app_handle, steam_id)
-        .await?
-        .into_iter()
-        .map(|entry| entry.app_id)
-        .collect();
+    // Hidden games come straight from the scrape like any other, so they're treated as blacklisted
+    // here (a hidden game being farmed is dropped silently, not reported as finished). Read before
+    // the whitelist, which already leaves hidden games out: the other way around, a game hidden in
+    // between would still be in the whitelist and get removed from it below as blacklisted.
+    let mut blacklisted = hidden_games::cache::app_ids(app_handle, steam_id).await?;
+    blacklisted.extend(
+        blacklist::read(app_handle, steam_id)
+            .await?
+            .into_iter()
+            .map(|entry| entry.app_id),
+    );
     let whitelist_entries = whitelist::read(app_handle, steam_id).await?;
     let game_cache = owned_game_cache_lookup(app_handle, steam_id);
     let now = chrono::Utc::now().timestamp();
@@ -711,19 +718,30 @@ impl CardFarmingManager {
         steam_id: &str,
         app_id: u32,
     ) -> bool {
-        let (excluded_app_ids, state, wake) = {
+        let excluded_app_ids = {
             let sessions = self.sessions.lock().await;
             let Some(session) = sessions.get(steam_id) else {
                 return false;
             };
-            (
-                session.excluded_app_ids.clone(),
-                session.state.clone(),
-                session.wake.clone(),
-            )
+            session.excluded_app_ids.clone()
         };
 
         excluded_app_ids.lock().await.insert(app_id);
+        self.drop_game(app_handle, steam_id, app_id).await
+    }
+
+    /// Takes `app_id` out of a running session's `active`/`queue` and wakes the cycle to pick new
+    /// targets. On its own this doesn't stop the next pass from choosing the game again - callers
+    /// must already have made it ineligible, by excluding it ([`Self::remove_active_game`]) or by
+    /// hiding it (`hidden_games::commands::hide_game`). Returns whether the game was in the session.
+    pub async fn drop_game(&self, app_handle: &AppHandle, steam_id: &str, app_id: u32) -> bool {
+        let (state, wake) = {
+            let sessions = self.sessions.lock().await;
+            let Some(session) = sessions.get(steam_id) else {
+                return false;
+            };
+            (session.state.clone(), session.wake.clone())
+        };
 
         let removed = {
             let mut s = state.lock().await;
@@ -737,7 +755,7 @@ impl CardFarmingManager {
             tracing::info!(
                 steam_id,
                 app_id,
-                "card farming: game removed from session (manually stopped via idling page)"
+                "card farming: game removed from session (stopped or hidden by the user)"
             );
             emit_state(app_handle, steam_id, &state).await;
             wake.notify_one();
@@ -835,8 +853,14 @@ async fn run_cycle(
                 );
                 // The scrape is the first thing `resolve_candidates` does, so nothing was pushed
                 // to `new_completed` before it failed - nothing to report here. A game manually
-                // stopped from the Idling page since the last good pass must stay stopped.
-                last_idle_targets.retain(|t| !excluded_snapshot.contains(&t.app_id));
+                // stopped from the Idling page since the last good pass must stay stopped, and so
+                // must a hidden one.
+                let hidden = hidden_games::cache::app_ids(&app_handle, &steam_id)
+                    .await
+                    .unwrap_or_default();
+                last_idle_targets.retain(|t| {
+                    !excluded_snapshot.contains(&t.app_id) && !hidden.contains(&t.app_id)
+                });
                 let wait = if last_idle_targets.is_empty() {
                     SCRAPE_RETRY_DELAY
                 } else {

@@ -8,6 +8,9 @@
 //! blacklisted, filtered out by a skip setting, still in the refund window) every outer-loop
 //! iteration, reporting a precise reason each time. The user only ever adds to it, from the "games
 //! with drops" browse tab.
+//!
+//! Everything returned from here leaves out the account's hidden games, which stay in the file -
+//! see `hidden_games`.
 
 use std::fs;
 use std::path::PathBuf;
@@ -19,6 +22,7 @@ use tokio::sync::Mutex;
 
 use crate::error::{AppError, AppResult};
 use crate::fs_utils::atomic_write_json;
+use crate::hidden_games;
 use crate::platform;
 
 const CACHE_FILE_NAME: &str = "card_farming_whitelist.json";
@@ -90,7 +94,8 @@ pub async fn read(
     steam_id: &str,
 ) -> AppResult<Vec<CardFarmingWhitelistEntry>> {
     let _guard = WRITE_LOCK.lock().await;
-    read_unlocked(app_handle, steam_id)
+    let whitelist = read_unlocked(app_handle, steam_id)?;
+    hidden_games::cache::visible(app_handle, steam_id, whitelist, |g| g.app_id).await
 }
 
 /// Adds `game` if no entry with the same `app_id` already exists - idempotent, not an error, if
@@ -106,7 +111,7 @@ pub async fn add(
         whitelist.push(game);
         write_unlocked(app_handle, steam_id, &whitelist)?;
     }
-    Ok(whitelist)
+    hidden_games::cache::visible(app_handle, steam_id, whitelist, |g| g.app_id).await
 }
 
 /// Removes any entry matching `app_id` - idempotent, not an error, if it isn't whitelisted. Returns
@@ -121,7 +126,7 @@ pub async fn remove(
     let mut whitelist = read_unlocked(app_handle, steam_id)?;
     whitelist.retain(|g| g.app_id != app_id);
     write_unlocked(app_handle, steam_id, &whitelist)?;
-    Ok(whitelist)
+    hidden_games::cache::visible(app_handle, steam_id, whitelist, |g| g.app_id).await
 }
 
 /// Empties the whole whitelist - used by the Whitelist tab's "Clear" action.

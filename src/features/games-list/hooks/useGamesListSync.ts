@@ -1,5 +1,5 @@
 ﻿import type { SignedInAccount } from '@/shared/stores/sessionStore'
-import type { OwnedGame } from '../types'
+import type { HiddenGame, OwnedGame } from '../types'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n'
@@ -13,6 +13,7 @@ import { invoke } from '@/shared/utils/invoke'
 interface OwnedGamesResult {
   games: OwnedGame[]
   possiblyPrivate: boolean
+  hidden: HiddenGame[]
 }
 
 // How long a cached games list is trusted before a background refresh kicks in automatically on
@@ -60,7 +61,8 @@ export async function fetchGamesList(
       refreshAchievementProgress: true,
     })
     updateEntry(key, {
-      games: fresh.games,
+      ownedGames: fresh.games,
+      hiddenGames: fresh.hidden,
       possiblyPrivate: fresh.possiblyPrivate,
       // Not only cleared when a fetch starts: fetches can overlap, and an earlier one failing after
       // this one started would otherwise leave its error screen covering the list this just loaded.
@@ -89,7 +91,8 @@ export async function silentlyRefreshGamesList(account: SignedInAccount) {
       locale: i18n.language,
     })
     useGamesListStore.getState().updateEntry(key, {
-      games: fresh.games,
+      ownedGames: fresh.games,
+      hiddenGames: fresh.hidden,
       possiblyPrivate: fresh.possiblyPrivate,
       lastFetchedAt: Date.now(),
     })
@@ -123,14 +126,19 @@ export const useGamesListSync = () => {
       // `get_owned_games` itself - so there's no key to read a cache by until that call resolves
       // and caches one as a side effect; agent-mode accounts always start from `loading` instead.
       if (account.mode === 'local') {
-        invoke<OwnedGame[]>('get_owned_games_cache', { steamId: account.steamId })
-          .then(cached => {
+        Promise.all([
+          invoke<OwnedGame[]>('get_owned_games_cache', { steamId: account.steamId }),
+          invoke<HiddenGame[]>('get_hidden_games', { account }),
+        ])
+          .then(([cached, hiddenGames]) => {
             if (cached.length > 0 && useGamesListStore.getState().accountKey === key) {
-              useGamesListStore.getState().updateEntry(key, { games: cached, phase: 'ready' })
+              useGamesListStore
+                .getState()
+                .updateEntry(key, { ownedGames: cached, hiddenGames, phase: 'ready' })
             }
           })
           .catch(error => {
-            console.error('Error in (get_owned_games_cache):', error)
+            console.error('Error in (get_owned_games_cache/get_hidden_games):', error)
           })
       }
 

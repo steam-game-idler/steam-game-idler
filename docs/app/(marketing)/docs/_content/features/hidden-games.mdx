@@ -1,0 +1,60 @@
+---
+title: Hidden Games
+description: Learn how to hide a Steam game everywhere in SGI, so no list or automation includes it, and how to unhide it later.
+icon: TbEyeOff
+---
+
+import DocsCTA from '@/app/(marketing)/docs/_components/DocsCTA';
+import MockButton from '@/app/(marketing)/docs/_components/MockButton';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+
+# Hidden Games
+
+Hiding a game removes it from all of SGI, as if you didn't own it. It won't show up in your games, search or lists, and it's left out when you add all your games to a queue. You can unhide a game later if you change your mind.
+
+Hidden games are saved separately for each Steam account, and hiding a game in SGI doesn't change anything on Steam.
+
+## Hiding a Game
+
+<Steps>
+  <Step>
+    Right-click the game anywhere in SGI
+  </Step>
+
+  <Step>
+    Click <MockButton type='hide-game' />
+
+    If you picked the wrong game, click <MockButton type='content' content='Undo' /> in the message that appears
+  </Step>
+</Steps>
+
+If the game is currently being idled, farmed for cards or having its achievements unlocked, SGI stops doing that straight away.
+
+## Unhiding a Game
+
+<Steps>
+  <Step>
+    Click <MockButton type='your-games' /> in the sidebar
+  </Step>
+
+  <Step>
+    Click <MockButton type='hidden-games' /> in the toolbar. It shows how many games you've hidden, and only appears once you've hidden at least one
+  </Step>
+
+  <Step>
+    Click <MockButton type='unhide' /> on a game to bring it back, or <MockButton type='unhide-all' /> to bring back all of them
+  </Step>
+</Steps>
+
+A game you unhide goes back to where it was in your favorites, queues, whitelist and blacklist.
+
+## What Hiding Doesn't Affect
+
+- **[Inventory Manager](/docs/features/inventory-manager)** still shows trading cards, items and badges from hidden games, so you can still sell or craft them
+- **[Free Games](/docs/features/free-games)** still knows you own a hidden game, so it won't offer to claim it again
+
+<Callout type='info'>
+  Only want to stop a game from being farmed for cards? Use the [card farming blacklist](/docs/features/card-farming/blacklisting-games) instead. A blacklisted game still shows up in the rest of SGI.
+</Callout>
+
+<DocsCTA />

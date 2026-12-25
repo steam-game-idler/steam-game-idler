@@ -178,7 +178,7 @@ export const HELP_SECTIONS: HelpSection[] = [
         id: 'noDrops',
         question: 'Why am I not getting card drops?',
         answer:
-          "• Each game only drops a limited number of cards\n• New accounts, recently refunded games and restricted accounts can see a delay of up to 3 hours, or no drops at all\n• Free-to-play games need at least $9 USD (or equivalent) spent in-game\n• Games given away for free typically don't drop cards\n• Family-shared games don't drop cards\n• The game may be marked as private on your profile\n• The game may be in your Card Farming blacklist",
+          "• Each game only drops a limited number of cards\n• New accounts, recently refunded games and restricted accounts can see a delay of up to 3 hours, or no drops at all\n• Free-to-play games need at least $9 USD (or equivalent) spent in-game\n• Games given away for free typically don't drop cards\n• Family-shared games don't drop cards\n• The game may be marked as private on your profile\n• The game may be in your Card Farming blacklist, or hidden",
       },
       {
         id: 'dropsLeft',

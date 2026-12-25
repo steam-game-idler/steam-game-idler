@@ -9,7 +9,7 @@ import { useFreeGamesStore } from '@/shared/stores/freeGamesStore'
 // discovery list is already fetched by the time the dashboard shell has mounted, so navigating to
 // this page just reads whatever's already in the store.
 export const useFreeGames = () => {
-  const { games: ownedGames } = useGamesList()
+  const { ownedGames } = useGamesList()
   const phase = useFreeGamesStore(state => state.phase)
   const freeGames = useFreeGamesStore(state => state.games)
   const isRefreshing = useFreeGamesStore(state => state.isRefreshing)
@@ -19,7 +19,8 @@ export const useFreeGames = () => {
   // "who's asking", it's the same scraped list for everyone (see discovery.rs's doc comment). This
   // filter is also the only thing that hides a just-claimed game: a claim refreshes that account's
   // owned-games list rather than removing the game from the shared store, so other signed-in
-  // accounts that haven't claimed it yet keep seeing it.
+  // accounts that haven't claimed it yet keep seeing it. Uses the whole library, hidden games
+  // included: the account still owns those.
   const ownedAppIds = useMemo(() => new Set(ownedGames.map(game => game.appId)), [ownedGames])
   const unownedFreeGames = useMemo(
     () => freeGames.filter(game => !ownedAppIds.has(game.appId)),

@@ -29,7 +29,9 @@
       "copyAppId": "Copy App ID",
       "appIdCopied": "App ID copied",
       "cardFarmingBlacklist": "Card Farming Blacklist",
-      "lists": "Lists"
+      "lists": "Lists",
+      "hide": "Hide Game",
+      "unhide": "Unhide Game"
     },
     "copyFailed": "Couldn't copy to clipboard",
     "minutes": "minutes",
@@ -55,7 +57,8 @@
       "namePlaceholder": "e.g. K-On! The Movie",
       "appIdLabel": "App ID",
       "appIdPlaceholder": "e.g. 518440",
-      "duplicateError": "This App ID is already in the list"
+      "duplicateError": "This App ID is already in the list",
+      "hiddenError": "This game is hidden. Unhide it on the Games page first."
     },
     "search": {
       "placeholder": "Search",
@@ -469,6 +472,13 @@
       "empty": {
         "title": "No games found",
         "description": "This account doesn't own any games yet."
+      },
+      "hidden": {
+        "title": "Hidden games",
+        "unhideAll": "Unhide all",
+        "allHidden": "All of this account's games are hidden.",
+        "toastTitle": "{{name}} is now hidden",
+        "undo": "Undo"
       },
       "errors": {
         "title": "Couldn't load games",

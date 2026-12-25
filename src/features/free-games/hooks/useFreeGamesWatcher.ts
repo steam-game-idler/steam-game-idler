@@ -89,7 +89,7 @@ async function autoRedeemForSignedInAccounts(games: FreeGameEntry[], t: TFunctio
     }
     if (!settings.autoRedeem) continue
 
-    const ownedGames = entries[getAccountKey(account)]?.games
+    const ownedGames = entries[getAccountKey(account)]?.ownedGames
     const claimableGames = ownedGames
       ? games.filter(game => !ownedGames.some(owned => owned.appId === game.appId))
       : games
@@ -195,7 +195,7 @@ export const useFreeGamesWatcher = () => {
         // notification just because the app-wide discovery scrape has no ownership concept. Safe
         // to read directly (not gated here) because the effect below never starts polling until
         // that cache has finished its first load.
-        const ownedAppIds = new Set(useGamesListStore.getState().games.map(game => game.appId))
+        const ownedAppIds = new Set(useGamesListStore.getState().ownedGames.map(game => game.appId))
         const notifiableGames = newGames.filter(game => !ownedAppIds.has(game.appId))
         if (notifiableGames.length > 0) {
           const body =
@@ -219,7 +219,7 @@ export const useFreeGamesWatcher = () => {
 
     // The owned-games fetch (`useGamesListSync`) and this discovery fetch both kick off around app
     // start, but the discovery scrape has historically resolved first - polling immediately used to
-    // read `useGamesListStore.getState().games` while it was still empty, so a game the user
+    // read `useGamesListStore.getState().ownedGames` while it was still empty, so a game the user
     // already owned looked "unowned" for that first check: a false native notification, plus a
     // gold sidebar icon (`useFreeGames.ts`'s `unownedFreeGames`) until the owned list caught up and
     // silently corrected it. Wait for that first load to finish before ever checking free games at
