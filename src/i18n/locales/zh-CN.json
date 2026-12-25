@@ -203,6 +203,7 @@
       "startingAt": "起价 ${{price}}/月 · 可随时取消"
     },
     "section": {
+      "features": "功能特性",
       "chooseTier": "选择您的套餐",
       "comparePlans": "对比套餐",
       "faq": "常见问题"
@@ -217,17 +218,20 @@
         "description": "使用专属配色主题和动态签名主题，打造个性化的 SGI"
       },
       "customBackground": {
-        "title": "自定义背景图片"
+        "title": "自定义背景图片",
+        "description": "使用您自定义的图片作为应用背景"
       },
       "customFont": {
-        "title": "自定义字体"
+        "title": "自定义字体",
+        "description": "从多种字体中为应用挑选一款"
       },
       "liveSupport": {
         "title": "实时在线支持",
         "description": "无需排队——通过应用内帮助中心直接与开发者聊天，获得实时支持"
       },
       "credentials": {
-        "title": "自动获取 Steam 凭据"
+        "title": "自动获取 Steam 凭据",
+        "description": "无需手动输入，即可获取您的 Steam 凭据"
       },
       "multiAccount": {
         "title": "多账号支持",
@@ -255,6 +259,18 @@
       },
       "customPresence": {
         "title": "自定义 Steam 状态"
+      },
+      "discordRole": {
+        "description": "获取 Discord 专属的身份组在社区中脱颖而出"
+      },
+      "autoIdleRotation": {
+        "description": "突破 Steam 32 款游戏的上限，处理更长的自动挂机队列"
+      },
+      "craftAll": {
+        "description": "将所有已集齐卡组的徽章一次性合成"
+      },
+      "importTimings": {
+        "description": "复制任意公开 Steam 个人资料中的解锁顺序与时间"
       }
     },
     "tier": {
@@ -279,7 +295,8 @@
         "craftAll": "一键合成全部徽章",
         "importTimings": "导入成就解锁时间",
         "multipleUnlockerGames": "同时解锁 32 款游戏",
-        "multiAccount": "10 个并行账号"
+        "multiAccount": "10 个并行账号",
+        "autoIdleRotation": "轮换自动挂机游戏"
       }
     },
     "faq": {
@@ -905,7 +922,17 @@
       "errors": {
         "title": "无法更新自动挂机",
         "cacheIoFailed": "无法获取自动挂机队列",
-        "generic": "更新自动挂机时出错，请重试，（{{code}}）"
+        "generic": "更新自动挂机时出错，请重试，（{{code}}）",
+        "settingsIoFailed": "无法读取或写入自动挂机设置"
+      },
+      "settings": {
+        "rotation": {
+          "title": "轮换游戏",
+          "description": "若您的队列超过 32 款游戏，将按此计划轮换不同游戏，确保每款游戏都能轮到",
+          "never": "从不",
+          "minutes_other": "{{count}} 分钟",
+          "hours_other": "{{count}} 小时"
+        }
       }
     },
     "inventoryManager": {
