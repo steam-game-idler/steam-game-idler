@@ -538,7 +538,8 @@ jobs:
           python -c "
           import json
 
-          nsis_signature_path = './src-tauri/target/release/bundle/nsis/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.nsis.zip.sig'
+          artifact_name = 'Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.exe'
+          nsis_signature_path = f'./src-tauri/target/release/bundle/nsis/{artifact_name}.sig'
           latest_json_path = './latest.json'
 
           with open(nsis_signature_path, 'r') as sig_file:
@@ -547,7 +548,9 @@ jobs:
           with open(latest_json_path, 'r') as json_file:
               latest_json = json.load(json_file)
 
-          latest_json['platforms']['windows-x86_64']['signature'] = new_signature
+          # GitHub replaces spaces with dots in a release asset's download URL
+          url = 'https://github.com/${{ github.repository }}/releases/download/${{ github.event.inputs.version }}/' + artifact_name.replace(' ', '.')
+          latest_json['platforms']['windows-x86_64'] = {'signature': new_signature, 'url': url}
 
           with open(latest_json_path, 'w') as json_file:
               json.dump(latest_json, json_file, indent=2)
@@ -600,8 +603,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path ./dist-windows | Out-Null
           Copy-Item "./src-tauri/target/release/bundle/nsis/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.exe" -Destination ./dist-windows/
-          Copy-Item "./src-tauri/target/release/bundle/nsis/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.nsis.zip" -Destination ./dist-windows/
-          Copy-Item "./src-tauri/target/release/bundle/nsis/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.nsis.zip.sig" -Destination ./dist-windows/
           Copy-Item "./src-tauri/target/release/Steam Game Idler_${{ github.event.inputs.version }}_x64-portable.zip" -Destination ./dist-windows/
           Copy-Item ./latest.json -Destination ./dist-windows/
           Copy-Item ./src-tauri/Cargo.lock -Destination ./dist-windows/
@@ -884,9 +885,9 @@ jobs:
           import os
 
           bundle_dir = './src-tauri/target/release/bundle/appimage'
-          sig_matches = glob.glob(os.path.join(bundle_dir, '*.AppImage.tar.gz.sig'))
-          if not sig_matches:
-              raise SystemExit(f'No .AppImage.tar.gz.sig file found in {bundle_dir}')
+          sig_matches = glob.glob(os.path.join(bundle_dir, '*.AppImage.sig'))
+          if len(sig_matches) != 1:
+              raise SystemExit(f'Expected one .AppImage.sig file in {bundle_dir}, found {len(sig_matches)}')
           sig_path = sig_matches[0]
           artifact_name = os.path.basename(sig_path)[: -len('.sig')]
 
@@ -911,8 +912,6 @@ jobs:
           set -euo pipefail
           mkdir -p ./dist-linux
           cp ./src-tauri/target/release/bundle/appimage/*.AppImage ./dist-linux/
-          cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz ./dist-linux/
-          cp ./src-tauri/target/release/bundle/appimage/*.AppImage.tar.gz.sig ./dist-linux/
           cp ./src-tauri/target/release/bundle/deb/*.deb ./dist-linux/
           cp ./src-tauri/target/release/bundle/rpm/*.rpm ./dist-linux/
           # Named per platform because `publish` merges both arches into one dist-linux/
@@ -1129,7 +1128,6 @@ jobs:
           mkdir -p ./dist-macos
           cp ./src-tauri/target/release/bundle/dmg/*.dmg ./dist-macos/
           cp ./src-tauri/target/release/bundle/macos/*.app.tar.gz ./dist-macos/
-          cp ./src-tauri/target/release/bundle/macos/*.app.tar.gz.sig ./dist-macos/
           cp ./latest.json ./dist-macos/
 
       - name: Upload macos-bundle
@@ -1286,7 +1284,7 @@ jobs:
         # own cache entry (see scripts/verify-latest-json.mjs) and nothing else fetches them until
         # the manifest goes live.
         #
-        # WINDOWS_NAME/LINUX_NAME (dotted, e.g. Steam.Game.Idler_6.2.2_x64-setup.nsis.zip) come
+        # WINDOWS_NAME/LINUX_NAME (dotted, e.g. Steam.Game.Idler_6.2.2_x64-setup.exe) come
         # from the committed latest.json's GitHub url, which GitHub itself rewrites space->dot for
         # release-asset download URLs - that's the right value for the R2 *key* (matches what
         # latest-r2.json's own url fields point at), but the *local* files staged in dist-windows/
@@ -1299,21 +1297,21 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
 
-          windows_files=(./dist-windows/*.nsis.zip)
-          linux_files=(./dist-linux/*_amd64.AppImage.tar.gz)
-          linux_arm64_files=(./dist-linux/*_aarch64.AppImage.tar.gz)
+          windows_files=(./dist-windows/*_x64-setup.exe)
+          linux_files=(./dist-linux/*_amd64.AppImage)
+          linux_arm64_files=(./dist-linux/*_aarch64.AppImage)
           macos_files=(./dist-macos/*.app.tar.gz)
 
           if [ "${#windows_files[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly one .nsis.zip file in dist-windows/, found ${#windows_files[@]}"
+            echo "::error::Expected exactly one _x64-setup.exe file in dist-windows/, found ${#windows_files[@]}"
             exit 1
           fi
           if [ "${#linux_files[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly one _amd64.AppImage.tar.gz file in dist-linux/, found ${#linux_files[@]}"
+            echo "::error::Expected exactly one _amd64.AppImage file in dist-linux/, found ${#linux_files[@]}"
             exit 1
           fi
           if [ "${#linux_arm64_files[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly one _aarch64.AppImage.tar.gz file in dist-linux/, found ${#linux_arm64_files[@]}"
+            echo "::error::Expected exactly one _aarch64.AppImage file in dist-linux/, found ${#linux_arm64_files[@]}"
             exit 1
           fi
           if [ "${#macos_files[@]}" -ne 1 ]; then
@@ -1435,19 +1433,17 @@ jobs:
           tag_name: ${{ github.event.inputs.version }}
           name: Steam Game Idler v${{ github.event.inputs.version }}
           body_path: ./release_notes.md
+          # The updater downloads setup.exe, the AppImages and .app.tar.gz from here, so none of those
+          # can be dropped. Their .sig files are left out on purpose: latest.json already carries each
+          # signature, and that is the only place the updater reads them from.
           files: |
             ./dist-windows/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.exe
-            ./dist-windows/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.nsis.zip
-            ./dist-windows/Steam Game Idler_${{ github.event.inputs.version }}_x64-setup.nsis.zip.sig
             ./dist-windows/Steam Game Idler_${{ github.event.inputs.version }}_x64-portable.zip
             ./dist-linux/*.AppImage
-            ./dist-linux/*.AppImage.tar.gz
-            ./dist-linux/*.AppImage.tar.gz.sig
             ./dist-linux/*.deb
             ./dist-linux/*.rpm
             ./dist-macos/*.dmg
             ./dist-macos/*.app.tar.gz
-            ./dist-macos/*.app.tar.gz.sig
 
       - name: Verify published update files
         # Downloads what users would actually receive from each host, which also catches a url that
