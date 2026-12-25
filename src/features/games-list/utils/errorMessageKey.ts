@@ -25,6 +25,7 @@ const KNOWN_ERROR_KEYS: Record<string, TranslationKey> = {
   steam_api_response_invalid: 'dashboard.games.errors.webApiUnavailable',
   steam_api_key_missing: 'dashboard.games.errors.webApiUnavailable',
   games_cache_io_failed: 'dashboard.games.errors.cacheIoFailed',
+  hidden_games_cache_io_failed: 'dashboard.games.errors.cacheIoFailed',
   ...LOCAL_STEAM_ERROR_KEYS,
 }
 

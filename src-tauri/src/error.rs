@@ -82,6 +82,9 @@ pub enum AppError {
     #[error("failed to read/write the favorites cache: {0}")]
     FavoritesCacheIo(String),
 
+    #[error("failed to read/write the hidden games list: {0}")]
+    HiddenGamesCacheIo(String),
+
     #[error("failed to read/write the auto-idle cache: {0}")]
     AutoIdleCacheIo(String),
 
@@ -277,6 +280,7 @@ impl AppError {
             AppError::GamesCacheIo(_) => "games_cache_io_failed".to_string(),
             AppError::IdleProcessStartFailed { .. } => "idle_process_start_failed".to_string(),
             AppError::FavoritesCacheIo(_) => "favorites_cache_io_failed".to_string(),
+            AppError::HiddenGamesCacheIo(_) => "hidden_games_cache_io_failed".to_string(),
             AppError::AutoIdleCacheIo(_) => "auto_idle_cache_io_failed".to_string(),
             AppError::AutoIdleSettingsIo(_) => "auto_idle_settings_io_failed".to_string(),
             AppError::AchievementUnlockerQueueCacheIo(_) => {

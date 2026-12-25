@@ -3,6 +3,9 @@
 //! subdirectory per account, one process-wide lock held across each read-modify-write cycle since
 //! queue mutations come from independent interactive clicks (add/remove one game at a time) rather
 //! than a single whole-list replace.
+//!
+//! Everything returned from here leaves out the account's hidden games, which stay in the file -
+//! see `hidden_games`.
 
 use std::fs;
 use std::path::PathBuf;
@@ -14,6 +17,7 @@ use tokio::sync::Mutex;
 
 use crate::error::{AppError, AppResult};
 use crate::fs_utils::atomic_write_json;
+use crate::hidden_games;
 use crate::platform;
 
 use super::AchievementUnlockerEntry;
@@ -77,7 +81,8 @@ pub async fn read(
     steam_id: &str,
 ) -> AppResult<Vec<AchievementUnlockerEntry>> {
     let _guard = WRITE_LOCK.lock().await;
-    read_unlocked(app_handle, steam_id)
+    let queue = read_unlocked(app_handle, steam_id)?;
+    hidden_games::cache::visible(app_handle, steam_id, queue, |g| g.app_id).await
 }
 
 /// Adds `game` if no entry with the same `app_id` already exists - idempotent, not an error, if
@@ -93,7 +98,7 @@ pub async fn add(
         queue.push(game);
         write_unlocked(app_handle, steam_id, &queue)?;
     }
-    Ok(queue)
+    hidden_games::cache::visible(app_handle, steam_id, queue, |g| g.app_id).await
 }
 
 /// Removes any entry matching `app_id` - idempotent, not an error, if it isn't queued. Returns the
@@ -107,16 +112,21 @@ pub async fn remove(
     let mut queue = read_unlocked(app_handle, steam_id)?;
     queue.retain(|g| g.app_id != app_id);
     write_unlocked(app_handle, steam_id, &queue)?;
-    Ok(queue)
+    hidden_games::cache::visible(app_handle, steam_id, queue, |g| g.app_id).await
 }
 
 /// Bulk-replaces the whole queue, preserving the given order - used after drag-reorder.
+/// Hidden games aren't in the given list, so they're merged back in rather than lost.
 pub async fn set_order(
     app_handle: &AppHandle,
     steam_id: &str,
     queue: Vec<AchievementUnlockerEntry>,
 ) -> AppResult<Vec<AchievementUnlockerEntry>> {
     let _guard = WRITE_LOCK.lock().await;
+    let stored = read_unlocked(app_handle, steam_id)?;
+    let queue =
+        hidden_games::cache::merge_reordered(app_handle, steam_id, stored, queue, |g| g.app_id)
+            .await?;
     write_unlocked(app_handle, steam_id, &queue)?;
-    Ok(queue)
+    hidden_games::cache::visible(app_handle, steam_id, queue, |g| g.app_id).await
 }

@@ -16,6 +16,7 @@
     "./features/auto-idle",
     "./features/favorites",
     "./features/manual-add",
+    "./features/hidden-games",
     "---Settings---",
     "./settings/general",
     "./settings/subscription",

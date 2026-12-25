@@ -19,6 +19,7 @@ mod free_games;
 mod fs_utils;
 mod game_art;
 mod games;
+mod hidden_games;
 mod idling;
 mod inventory;
 mod legacy_install;
@@ -186,6 +187,10 @@ pub fn run() {
             max_playtime::commands::get_max_playtime,
             max_playtime::commands::set_max_playtime,
             max_playtime::commands::get_max_playtime_customized_app_ids,
+            hidden_games::commands::get_hidden_games,
+            hidden_games::commands::hide_game,
+            hidden_games::commands::unhide_game,
+            hidden_games::commands::unhide_all_games,
             favorites::commands::get_favorites,
             favorites::commands::add_favorite,
             favorites::commands::remove_favorite,

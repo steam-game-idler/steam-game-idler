@@ -14,6 +14,8 @@ import {
   TbCards,
   TbCheck,
   TbCopy,
+  TbEye,
+  TbEyeOff,
   TbHeart,
   TbHourglassLow,
   TbListCheck,
@@ -25,8 +27,10 @@ import { toast } from '@heroui/react'
 import { errorMessageKey } from '@/features/idling/utils/errorMessageKey'
 import { useAchievementManagerStore } from '@/shared/stores/achievementManagerStore'
 import { useAchievementOrderStore } from '@/shared/stores/achievementOrderStore'
+import { useGamesListStore } from '@/shared/stores/gamesListStore'
 import { useIdlingStore } from '@/shared/stores/idlingStore'
-import { emitGameListChange } from '@/shared/utils/gameListsBus'
+import { emitGameListChange, GAME_LIST_GETTERS } from '@/shared/utils/gameListsBus'
+import { hideGame, unhideGame } from '@/shared/utils/hiddenGames'
 import { invoke } from '@/shared/utils/invoke'
 import { openExternalLink } from '@/shared/utils/links'
 import { showErrorToast } from '@/shared/utils/showErrorToast'
@@ -58,7 +62,6 @@ interface GameList {
   label: TranslationKey
   // Each list's sidebar/page icon, swapped for a tick while the game is in the list
   icon: IconType
-  get: string
   add: string
   remove: string
   // Extra fields the list's entry needs beyond appId/name
@@ -75,7 +78,6 @@ const GAME_LISTS: GameList[] = [
     name: 'favorites',
     label: 'dashboard.sidebar.nav.favorites',
     icon: TbHeart,
-    get: 'get_favorites',
     add: 'add_favorite',
     remove: 'remove_favorite',
   },
@@ -83,7 +85,6 @@ const GAME_LISTS: GameList[] = [
     name: 'cardFarmingWhitelist',
     label: 'dashboard.sidebar.nav.cardFarming',
     icon: TbCards,
-    get: 'get_card_farming_whitelist',
     add: 'add_to_card_farming_whitelist',
     remove: 'remove_from_card_farming_whitelist',
     excludes: 'cardFarmingBlacklist',
@@ -92,7 +93,6 @@ const GAME_LISTS: GameList[] = [
     name: 'cardFarmingBlacklist',
     label: 'common.gameCardMenu.cardFarmingBlacklist',
     icon: TbBan,
-    get: 'get_card_farming_blacklist',
     add: 'add_to_card_farming_blacklist',
     remove: 'remove_from_card_farming_blacklist',
     excludes: 'cardFarmingWhitelist',
@@ -101,7 +101,6 @@ const GAME_LISTS: GameList[] = [
     name: 'achievementUnlockerQueue',
     label: 'dashboard.sidebar.nav.achievementUnlocker',
     icon: TbAward,
-    get: 'get_achievement_unlocker_queue',
     add: 'add_to_achievement_unlocker_queue',
     remove: 'remove_from_achievement_unlocker_queue',
   },
@@ -109,7 +108,6 @@ const GAME_LISTS: GameList[] = [
     name: 'autoIdleList',
     label: 'dashboard.sidebar.nav.autoIdle',
     icon: TbHourglassLow,
-    get: 'get_auto_idle_list',
     add: 'add_to_auto_idle_list',
     remove: 'remove_from_auto_idle_list',
     extra: { enabled: true },
@@ -122,12 +120,12 @@ const GAME_LISTS: GameList[] = [
 // shows as unticked, and ticking it just adds the game (adds are idempotent on the backend).
 async function readMemberships(account: SignedInAccount, appId: number) {
   const results = await Promise.allSettled(
-    GAME_LISTS.map(list => invoke<{ appId: number }[]>(list.get, { account })),
+    GAME_LISTS.map(list => invoke<{ appId: number }[]>(GAME_LIST_GETTERS[list.name], { account })),
   )
   return GAME_LISTS.map((list, index) => {
     const result = results[index]
     if (result.status === 'rejected') {
-      console.error(`Error in (${list.get}) [game card menu]:`, result.reason)
+      console.error(`Error in (${GAME_LIST_GETTERS[list.name]}) [game card menu]:`, result.reason)
       return false
     }
     return result.value.some(entry => entry.appId === appId)
@@ -174,8 +172,53 @@ async function copyAppId(appId: number, t: TFunction) {
   }
 }
 
+// The entries that only look the game up, so they fit a hidden game too.
+function buildLinkEntries(appId: number, t: TFunction) {
+  const entries: ContextMenuEntry[] = [
+    {
+      kind: 'item',
+      id: 'view-on-steam',
+      label: t('common.gameCardMenu.viewOnSteam'),
+      icon: SiSteam,
+      onAction: () => openExternalLink(`https://store.steampowered.com/app/${appId}`),
+    },
+    {
+      kind: 'item',
+      id: 'view-on-steamdb',
+      label: t('dashboard.achievements.header.viewOnSteamDb'),
+      icon: SiSteamdb,
+      onAction: () => openExternalLink(`https://steamdb.info/app/${appId}/`),
+    },
+    {
+      kind: 'item',
+      id: 'copy-app-id',
+      label: t('common.gameCardMenu.copyAppId'),
+      icon: TbCopy,
+      onAction: () => copyAppId(appId, t),
+    },
+  ]
+  return entries
+}
+
 // The game card's right-click menu, as data for ContextMenu.tsx (see useContextMenu.ts).
 export async function buildGameCardMenu({ appId, name, account, t }: BuildGameCardMenuArgs) {
+  // Nothing in the app acts on a hidden game, so all that's offered is bringing it back. Its card
+  // can still be right-clicked in the Hidden games view and on Inventory Manager's badges.
+  if (useGamesListStore.getState().hiddenGames.some(game => game.appId === appId)) {
+    const hiddenEntries: ContextMenuEntry[] = [
+      {
+        kind: 'item',
+        id: 'unhide',
+        label: t('common.gameCardMenu.unhide'),
+        icon: TbEye,
+        onAction: () => unhideGame(appId, account, t),
+      },
+      { kind: 'separator', id: 'separator-links' },
+      ...buildLinkEntries(appId, t),
+    ]
+    return hiddenEntries
+  }
+
   const isIdling = useIdlingStore.getState().appIds.includes(appId)
   const memberships = await readMemberships(account, appId)
 
@@ -219,28 +262,15 @@ export async function buildGameCardMenu({ appId, name, account, t }: BuildGameCa
         onAction: () => toggleListMembership(list, memberships[index], account, appId, name),
       })),
     },
+    {
+      kind: 'item',
+      id: 'hide',
+      label: t('common.gameCardMenu.hide'),
+      icon: TbEyeOff,
+      onAction: () => hideGame({ appId, name }, account, t),
+    },
     { kind: 'separator', id: 'separator-links' },
-    {
-      kind: 'item',
-      id: 'view-on-steam',
-      label: t('common.gameCardMenu.viewOnSteam'),
-      icon: SiSteam,
-      onAction: () => openExternalLink(`https://store.steampowered.com/app/${appId}`),
-    },
-    {
-      kind: 'item',
-      id: 'view-on-steamdb',
-      label: t('dashboard.achievements.header.viewOnSteamDb'),
-      icon: SiSteamdb,
-      onAction: () => openExternalLink(`https://steamdb.info/app/${appId}/`),
-    },
-    {
-      kind: 'item',
-      id: 'copy-app-id',
-      label: t('common.gameCardMenu.copyAppId'),
-      icon: TbCopy,
-      onAction: () => copyAppId(appId, t),
-    },
+    ...buildLinkEntries(appId, t),
   ]
   return entries
 }

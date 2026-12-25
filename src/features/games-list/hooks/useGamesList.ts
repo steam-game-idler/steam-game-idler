@@ -21,6 +21,8 @@ export const useGamesList = () => {
   const account = useSessionStore(state => state.account)
   const phase = useGamesListStore(state => state.phase)
   const games = useGamesListStore(state => state.games)
+  const ownedGames = useGamesListStore(state => state.ownedGames)
+  const hiddenGames = useGamesListStore(state => state.hiddenGames)
   const isRefreshing = useGamesListStore(state => state.isRefreshing)
   const errorCode = useGamesListStore(state => state.errorCode)
   const possiblyPrivate = useGamesListStore(state => state.possiblyPrivate)
@@ -36,5 +38,15 @@ export const useGamesList = () => {
     }
   }, [account])
 
-  return { phase, games, isRefreshing, isManualRefreshing, errorCode, possiblyPrivate, refresh }
+  return {
+    phase,
+    games,
+    ownedGames,
+    hiddenGames,
+    isRefreshing,
+    isManualRefreshing,
+    errorCode,
+    possiblyPrivate,
+    refresh,
+  }
 }

@@ -1,4 +1,4 @@
-import type { OwnedGame } from '@/features/games-list/types'
+import type { HiddenGame, OwnedGame } from '@/features/games-list/types'
 import type { AccountKey } from './sessionStore'
 import { create } from 'zustand'
 
@@ -6,7 +6,13 @@ type Phase = 'loading' | 'ready'
 
 export interface GamesListEntry {
   phase: Phase
+  // The library without hidden games - what everything should read, unless it has to know what the
+  // account owns. Derived from the two lists below by `updateEntry`, never set directly.
   games: OwnedGame[]
+  // The whole library, hidden games included. Only for ownership checks (Free Games must not offer
+  // a hidden game the account already owns) and for updating the list itself.
+  ownedGames: OwnedGame[]
+  hiddenGames: HiddenGame[]
   isRefreshing: boolean
   errorCode: string | null
   lastFetchedAt: number | null
@@ -19,10 +25,18 @@ export interface GamesListEntry {
 const EMPTY_ENTRY: GamesListEntry = {
   phase: 'loading',
   games: [],
+  ownedGames: [],
+  hiddenGames: [],
   isRefreshing: false,
   errorCode: null,
   lastFetchedAt: null,
   possiblyPrivate: false,
+}
+
+const withoutHidden = (ownedGames: OwnedGame[], hiddenGames: HiddenGame[]) => {
+  if (hiddenGames.length === 0) return ownedGames
+  const hiddenAppIds = new Set(hiddenGames.map(game => game.appId))
+  return ownedGames.filter(game => !hiddenAppIds.has(game.appId))
 }
 
 interface GamesListStore {
@@ -38,6 +52,8 @@ interface GamesListStore {
   // this is the shape `useGamesList` and both consuming pages already read and doesn't change.
   phase: Phase
   games: OwnedGame[]
+  ownedGames: OwnedGame[]
+  hiddenGames: HiddenGame[]
   isRefreshing: boolean
   errorCode: string | null
   lastFetchedAt: number | null
@@ -49,7 +65,7 @@ interface GamesListStore {
   // Merges `patch` into `key`'s entry, and into the denormalized view too if `key` is still active
   // by the time this resolves - replaces the old per-call-site `accountKey === key` guards that
   // protected against a stale in-flight fetch for a since-replaced account clobbering the wrong one.
-  updateEntry: (key: AccountKey, patch: Partial<GamesListEntry>) => void
+  updateEntry: (key: AccountKey, patch: Partial<Omit<GamesListEntry, 'games'>>) => void
   // Drops one account's entry entirely (sign-out) - mirrors sessionStore's clearAccount shape.
   clearEntry: (key: AccountKey) => void
 }
@@ -63,12 +79,7 @@ interface GamesListStore {
 export const useGamesListStore = create<GamesListStore>((set, get) => ({
   accountKey: null,
   entries: {},
-  phase: 'loading',
-  games: [],
-  isRefreshing: false,
-  errorCode: null,
-  lastFetchedAt: null,
-  possiblyPrivate: false,
+  ...EMPTY_ENTRY,
   setActiveAccount: key => {
     const { entries } = get()
     const entry = entries[key] ?? EMPTY_ENTRY
@@ -81,6 +92,11 @@ export const useGamesListStore = create<GamesListStore>((set, get) => ({
   updateEntry: (key, patch) => {
     const state = get()
     const entry = { ...(state.entries[key] ?? EMPTY_ENTRY), ...patch }
+    // Only when one of them changed, so an unrelated update keeps the same array and doesn't
+    // re-render every grid
+    if (patch.ownedGames || patch.hiddenGames) {
+      entry.games = withoutHidden(entry.ownedGames, entry.hiddenGames)
+    }
     set({
       entries: { ...state.entries, [key]: entry },
       ...(state.accountKey === key ? entry : {}),

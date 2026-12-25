@@ -113,7 +113,8 @@ export const faqData = [
       '> * You need to own a license for the game on your account\n' +
       '> * You can not farm cards for family shared games\n' +
       '> * Games must not be [marked as private](https://help.steampowered.com/en/faqs/view/1150-C06F-4D62-4966)\n' +
-      '> * The game may be in your [Card Farming blacklist](/docs/features/card-farming/blacklisting-games) — check the Blacklisted tab',
+      '> * The game may be in your [Card Farming blacklist](/docs/features/card-farming/blacklisting-games) — check the Blacklisted tab\n' +
+      '> * The game may be [hidden](/docs/features/hidden-games). Hidden games are never farmed',
   },
   {
     question: 'How do I know if my games have card drops remaining?',

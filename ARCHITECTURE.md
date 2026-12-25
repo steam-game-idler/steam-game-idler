@@ -126,6 +126,16 @@ time, so none of them tell Steam what to idle directly. They each claim the game
 one feature from replacing another's games. Anything new that idles games needs to go through it
 too.
 
+## Hidden games
+
+A game the user has hidden is left out of everything, for that account. The cache module behind each
+saved list (favorites, queues, whitelist, blacklist) filters hidden games out of what it returns with
+`hidden_games::cache::visible`, but keeps them in the file, so unhiding puts them back. A new list has
+to do the same, and use `merge_reordered` when saving a new order so the hidden entries aren't lost.
+A feature that gets its games from somewhere other than a saved list has to filter them itself. In
+the frontend, read `games` from `gamesListStore`, and only use `ownedGames` (which includes hidden
+games) to check whether the account owns something.
+
 ## Backend
 
 ### Commands
@@ -240,7 +250,9 @@ please don't edit those files directly.
 - Don't build sentences by dropping different words into one template, like "Start {{thing}}" for
   several different things. Lots of languages change the word order or grammar depending on the
   word, so give each sentence its own string.
-- `aria-label`, `alt` and tooltip text get translated too.
+- Don't add a key just for an `aria-label` or `alt`. Only text that's visible on screen needs one, so
+  write those in plain English, or reuse a key whose text is already shown somewhere. Tooltips are
+  visible, so they do get translated.
 - Write strings so they make sense on every OS, since the same text ships everywhere. Say "runs in
   the background" rather than "in the system tray". If a string really can't be the same, use a
   separate key per platform and pick it with the platform store.

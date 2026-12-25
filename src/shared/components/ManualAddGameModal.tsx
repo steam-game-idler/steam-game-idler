@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Input, Modal, Typography } from '@heroui/react'
 import { ModalDragRegion } from '@/shared/components/ModalDragRegion'
+import { useGamesListStore } from '@/shared/stores/gamesListStore'
 
 interface ManualAddGameModalProps {
   isOpen: boolean
@@ -24,12 +25,13 @@ export const ManualAddGameModal = ({
   const { t } = useTranslation()
   const [name, setName] = useState('')
   const [appIdInput, setAppIdInput] = useState('')
-  const [duplicateError, setDuplicateError] = useState(false)
+  const [error, setError] = useState<'duplicate' | 'hidden' | null>(null)
+  const hiddenGames = useGamesListStore(state => state.hiddenGames)
 
   const handleClose = () => {
     setName('')
     setAppIdInput('')
-    setDuplicateError(false)
+    setError(null)
     onOpenChange(false)
   }
 
@@ -40,7 +42,12 @@ export const ManualAddGameModal = ({
   const handleAdd = async () => {
     if (!canSubmit) return
     if (existingAppIds.includes(parsedAppId)) {
-      setDuplicateError(true)
+      setError('duplicate')
+      return
+    }
+    // It would be added but never shown, which looks like the button did nothing
+    if (hiddenGames.some(game => game.appId === parsedAppId)) {
+      setError('hidden')
       return
     }
     await onAdd({ appId: parsedAppId, name: name.trim() })
@@ -84,13 +91,17 @@ export const ManualAddGameModal = ({
                     value={appIdInput}
                     onChange={event => {
                       setAppIdInput(event.target.value)
-                      setDuplicateError(false)
+                      setError(null)
                     }}
                     onKeyDown={event => event.key === 'Enter' && handleAdd()}
                   />
-                  {duplicateError && (
+                  {error && (
                     <Typography className='text-danger' type='body-xs'>
-                      {t('common.manualAdd.duplicateError')}
+                      {t(
+                        error === 'hidden'
+                          ? 'common.manualAdd.hiddenError'
+                          : 'common.manualAdd.duplicateError',
+                      )}
                     </Typography>
                   )}
                 </div>

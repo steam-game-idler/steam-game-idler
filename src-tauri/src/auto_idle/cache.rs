@@ -3,6 +3,9 @@
 //! single process-wide write lock held across each read-modify-write cycle, for the same reason:
 //! this list is mutated by frequent independent user actions - add/remove/enable-toggle - not a
 //! hot path, but real races are possible without one lock covering the whole cycle).
+//!
+//! Everything returned from here leaves out the account's hidden games, which stay in the file -
+//! see `hidden_games`.
 
 use std::collections::HashSet;
 use std::fs;
@@ -15,6 +18,7 @@ use tokio::sync::Mutex;
 
 use crate::error::{AppError, AppResult};
 use crate::fs_utils::atomic_write_json;
+use crate::hidden_games;
 use crate::platform;
 
 use super::AutoIdleEntry;
@@ -71,7 +75,8 @@ fn write_unlocked(
 
 pub async fn read(app_handle: &AppHandle, steam_id: &str) -> AppResult<Vec<AutoIdleEntry>> {
     let _guard = WRITE_LOCK.lock().await;
-    read_unlocked(app_handle, steam_id)
+    let games = read_unlocked(app_handle, steam_id)?;
+    hidden_games::cache::visible(app_handle, steam_id, games, |g| g.app_id).await
 }
 
 /// Adds `game` if no entry with the same `app_id` already exists (defaulting to `enabled: true`,
@@ -88,7 +93,7 @@ pub async fn add(
         games.push(game);
         write_unlocked(app_handle, steam_id, &games)?;
     }
-    Ok(games)
+    hidden_games::cache::visible(app_handle, steam_id, games, |g| g.app_id).await
 }
 
 /// Appends every game in `new_games` whose `app_id` isn't queued yet, in the given order, with one
@@ -107,7 +112,7 @@ pub async fn add_many(
     if games.len() != before {
         write_unlocked(app_handle, steam_id, &games)?;
     }
-    Ok(games)
+    hidden_games::cache::visible(app_handle, steam_id, games, |g| g.app_id).await
 }
 
 /// Removes every entry whose `app_id` is in `app_ids` with one write - used when auto-idle drops
@@ -124,7 +129,7 @@ pub async fn remove_many(
     if games.len() != before {
         write_unlocked(app_handle, steam_id, &games)?;
     }
-    Ok(games)
+    hidden_games::cache::visible(app_handle, steam_id, games, |g| g.app_id).await
 }
 
 /// Removes any entry matching `app_id` - idempotent, not an error, if it isn't queued. Returns the
@@ -138,18 +143,23 @@ pub async fn remove(
     let mut games = read_unlocked(app_handle, steam_id)?;
     games.retain(|g| g.app_id != app_id);
     write_unlocked(app_handle, steam_id, &games)?;
-    Ok(games)
+    hidden_games::cache::visible(app_handle, steam_id, games, |g| g.app_id).await
 }
 
 /// Bulk-replaces the whole list, preserving the given order - used after drag-reorder.
+/// Hidden games aren't in the given list, so they're merged back in rather than lost.
 pub async fn set_order(
     app_handle: &AppHandle,
     steam_id: &str,
     games: Vec<AutoIdleEntry>,
 ) -> AppResult<Vec<AutoIdleEntry>> {
     let _guard = WRITE_LOCK.lock().await;
+    let stored = read_unlocked(app_handle, steam_id)?;
+    let games =
+        hidden_games::cache::merge_reordered(app_handle, steam_id, stored, games, |g| g.app_id)
+            .await?;
     write_unlocked(app_handle, steam_id, &games)?;
-    Ok(games)
+    hidden_games::cache::visible(app_handle, steam_id, games, |g| g.app_id).await
 }
 
 /// Flips one entry's `enabled` flag - a no-op (not an error) if `app_id` isn't queued. Returns the
@@ -166,5 +176,5 @@ pub async fn set_enabled(
         game.enabled = enabled;
         write_unlocked(app_handle, steam_id, &games)?;
     }
-    Ok(games)
+    hidden_games::cache::visible(app_handle, steam_id, games, |g| g.app_id).await
 }

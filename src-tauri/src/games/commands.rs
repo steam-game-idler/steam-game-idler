@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
 use crate::error::AppResult;
+use crate::hidden_games;
 use crate::local_steam;
 use crate::steam_agent::AgentManager;
 
@@ -138,15 +139,20 @@ pub async fn get_owned_games(
         refresh_achievement_progress.unwrap_or(false),
     );
 
+    // Read last, so a game hidden while the library was being fetched is still in it.
+    let hidden = hidden_games::cache::read(&app_handle, &steam_id).await?;
+
     tracing::info!(
         steam_id,
         count = merged.len(),
+        hidden = hidden.len(),
         possibly_private,
         "fetched owned games list"
     );
     Ok(OwnedGamesResult {
         games: merged,
         possibly_private,
+        hidden,
     })
 }
 
@@ -157,7 +163,11 @@ pub async fn get_owned_games(
 /// mode has no license-enumeration API at all, so it's the best available union: the local
 /// client's whitelist-based ownership check plus the Web API's `GetOwnedGames` - a mod or
 /// unlicensed-but-achievement-bearing app neither of those reports stays unreachable there.
+///
+/// Hidden games are the one exception: they're left out, since hiding a game means nothing in the
+/// app should touch it.
 pub(crate) async fn all_owned_app_ids(
+    app_handle: &AppHandle,
     account: &GamesAccount,
     agent_manager: &AgentManager,
     steam_id: &str,
@@ -177,7 +187,12 @@ pub(crate) async fn all_owned_app_ids(
             merge::merge(raw, fetch.games)
         }
     };
-    Ok(games.into_iter().map(|game| game.app_id).collect())
+    let hidden = hidden_games::cache::app_ids(app_handle, steam_id).await?;
+    Ok(games
+        .into_iter()
+        .map(|game| game.app_id)
+        .filter(|app_id| !hidden.contains(app_id))
+        .collect())
 }
 
 /// Reads back the last cached owned-games list for `steam_id` without hitting the network - an

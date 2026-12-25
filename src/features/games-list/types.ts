@@ -12,3 +12,10 @@ export interface OwnedGame {
   achievementsUnlocked: number | null
   achievementsTotal: number | null
 }
+
+// Mirrors `HiddenGame` in src-tauri/src/hidden_games/mod.rs. Carries its own name because the game
+// may not be in the current library list.
+export interface HiddenGame {
+  appId: number
+  name: string
+}

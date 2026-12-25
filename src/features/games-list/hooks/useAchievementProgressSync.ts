@@ -30,11 +30,11 @@ export const useAchievementProgressSync = () => {
         const key = getAccountKey(payload.account)
         const { entries, updateEntry } = useGamesListStore.getState()
         const entry = entries[key]
-        if (!entry || entry.games.length === 0) return
+        if (!entry || entry.ownedGames.length === 0) return
 
         const byAppId = new Map(payload.progress.map(progress => [progress.appId, progress]))
         updateEntry(key, {
-          games: entry.games.map(game => {
+          ownedGames: entry.ownedGames.map(game => {
             const progress = byAppId.get(game.appId)
             return progress
               ? {

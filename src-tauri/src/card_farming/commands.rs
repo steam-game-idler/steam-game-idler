@@ -4,6 +4,7 @@ use tauri::{AppHandle, State};
 
 use crate::error::AppResult;
 use crate::games::commands::{resolve_steam_id, GamesAccount};
+use crate::hidden_games;
 use crate::local_steam::commands::require_steam_running;
 use crate::steam_agent::AgentManager;
 
@@ -17,9 +18,10 @@ use settings::CardFarmingSettings;
 /// Every owned game with at least one card drop remaining, for `account`'s Steam Community
 /// session - with any game the account has blacklisted split out into the result's own
 /// `blacklisted` list (see [`blacklist`]'s doc comment), so a blacklisted game never reappears in
-/// the browse list to begin with. `manual_cookies` lets the caller skip automatic hidden-webview
-/// session acquisition entirely - the casual/free-tier fallback (see `mod.rs`'s doc comment);
-/// omit it to use the automatic path, gated behind `hasGamerAccess` on the frontend.
+/// the browse list to begin with. Hidden games are left out of both. `manual_cookies` lets the
+/// caller skip automatic hidden-webview session acquisition entirely - the casual/free-tier fallback
+/// (see `mod.rs`'s doc comment); omit it to use the automatic path, gated behind `hasGamerAccess` on
+/// the frontend.
 #[tauri::command]
 pub async fn get_games_with_drops(
     app_handle: AppHandle,
@@ -41,10 +43,12 @@ pub async fn get_games_with_drops(
         .into_iter()
         .map(|entry| entry.app_id)
         .collect();
-    let (blacklisted, games): (Vec<_>, Vec<_>) = scraper::get_games_with_drops(&steam_id, &cookies)
-        .await?
-        .into_iter()
-        .partition(|g| blacklisted.contains(&g.app_id));
+    let with_drops = scraper::get_games_with_drops(&steam_id, &cookies).await?;
+    let (blacklisted, games): (Vec<_>, Vec<_>) =
+        hidden_games::cache::visible(&app_handle, &steam_id, with_drops, |g| g.app_id)
+            .await?
+            .into_iter()
+            .partition(|g| blacklisted.contains(&g.app_id));
     tracing::info!(
         steam_id,
         count = games.len(),
