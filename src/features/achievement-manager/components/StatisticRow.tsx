@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { TbBan, TbTrendingUp } from 'react-icons/tb'
 import { cn, NumberField, Typography } from '@heroui/react'
 import { AppTooltip } from '@/shared/components/AppTooltip'
+import { LiveNumberField } from '@/shared/components/LiveNumberField'
 
 interface StatisticRowProps {
   stat: StatDto
@@ -77,19 +78,20 @@ export const StatisticRow = ({ stat, value, isEdited, onChange }: StatisticRowPr
             <AppTooltip.Content>{t('dashboard.achievements.protectedTooltip')}</AppTooltip.Content>
           </AppTooltip.Root>
         ) : (
-          <NumberField
+          <LiveNumberField
             aria-label={stat.name}
             className='w-36 shrink-0'
             formatOptions={{ useGrouping: false }}
             value={value}
-            onChange={onChange}
+            // An emptied field goes back to the stat's saved value - there's no blank to save.
+            onChange={next => onChange(Number.isNaN(next) ? stat.value : next)}
           >
             <NumberField.Group className='bg-field hover:bg-field-hover text-foreground'>
               <NumberField.DecrementButton />
               <NumberField.Input />
               <NumberField.IncrementButton />
             </NumberField.Group>
-          </NumberField>
+          </LiveNumberField>
         )}
       </div>
     </div>

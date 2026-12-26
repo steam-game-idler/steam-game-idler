@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { TbClock, TbDice5 } from 'react-icons/tb'
 import { formatWait } from '../utils/orderTimeline'
 import { cn, NumberField, Popover, Typography } from '@heroui/react'
+import { LiveNumberField } from '@/shared/components/LiveNumberField'
 
 // Preset waits offered in the popover, in minutes.
 const PRESET_MINUTES = [5, 15, 30, 60, 120]
@@ -45,7 +47,10 @@ export const WaitChip = ({
 }: WaitChipProps) => {
   const { t } = useTranslation()
   const isUnset = value === undefined
-  const { hours, minutes } = splitWait(value)
+  // The two fields exactly as typed, until the number is final. Without this, typing 90 minutes
+  // would turn into 1 hour 30 minutes between keystrokes.
+  const [typedWait, setTypedWait] = useState<{ hours: number; minutes: number } | null>(null)
+  const { hours, minutes } = typedWait ?? splitWait(value)
 
   const label =
     kind === 'first'
@@ -67,7 +72,8 @@ export const WaitChip = ({
 
   // Empty fields mean "unset" (random / no wait), not 0 - but once either field has a number,
   // the other counts as 0 so typing just "45" into minutes is a 45-minute wait.
-  const commit = (nextHours: number, nextMinutes: number) => {
+  const commit = (nextHours: number, nextMinutes: number, isTyping: boolean) => {
+    setTypedWait(isTyping ? { hours: nextHours, minutes: nextMinutes } : null)
     if (Number.isNaN(nextHours) && Number.isNaN(nextMinutes)) {
       onChange(undefined)
       return
@@ -148,24 +154,25 @@ export const WaitChip = ({
             <Typography color='muted' type='body-xs'>
               {t('dashboard.achievementUnlocker.order.wait.custom')}
             </Typography>
-            <NumberField
+            <LiveNumberField
               aria-label={t('dashboard.achievementUnlocker.order.wait.hours')}
               className='w-32'
               formatOptions={{ maximumFractionDigits: 0, useGrouping: false }}
               minValue={0}
               value={hours}
-              onChange={next => commit(next, minutes)}
+              onBlur={() => setTypedWait(null)}
+              onChange={(next, isTyping) => commit(next, minutes, isTyping)}
             >
               <NumberField.Group className='bg-field hover:bg-field-hover text-foreground'>
                 <NumberField.DecrementButton />
                 <NumberField.Input />
                 <NumberField.IncrementButton />
               </NumberField.Group>
-            </NumberField>
+            </LiveNumberField>
             <Typography color='muted' type='body-xs'>
               {t('dashboard.achievementUnlocker.order.wait.hoursUnit')}
             </Typography>
-            <NumberField
+            <LiveNumberField
               aria-label={t('common.minutes')}
               // Wider than hours - minutes takes decimals (0.5 = 30s, up to e.g. 59.99), and the
               // input only gets what's left between the two fixed-width stepper buttons.
@@ -173,14 +180,15 @@ export const WaitChip = ({
               formatOptions={{ maximumFractionDigits: 2, useGrouping: false }}
               minValue={0}
               value={minutes}
-              onChange={next => commit(hours, next)}
+              onBlur={() => setTypedWait(null)}
+              onChange={(next, isTyping) => commit(hours, next, isTyping)}
             >
               <NumberField.Group className='bg-field hover:bg-field-hover text-foreground'>
                 <NumberField.DecrementButton />
                 <NumberField.Input />
                 <NumberField.IncrementButton />
               </NumberField.Group>
-            </NumberField>
+            </LiveNumberField>
             <Typography color='muted' type='body-xs'>
               {t('dashboard.achievementUnlocker.order.wait.minutesUnit')}
             </Typography>
