@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use crate::error::{AppError, AppResult};
 use crate::steam_community::session::is_family_view_blocked;
-use crate::steam_community::{cookie_header, steam_client, SteamCookies};
+use crate::steam_community::{cookie_header, steam_client, steam_session_client, SteamCookies};
 
 use super::{
     ListItemsResult, ListingResult, OrderGraphEntry, PriceData, RemoveListingsResult,
@@ -46,37 +46,151 @@ fn format_price(price: f64, currency_code: u32) -> String {
     }
 }
 
-/// Given a *buyer* target price in the currency's **smallest unit** (cents for USD/EUR, whole
-/// units for JPY/KRW/etc.), returns the **seller-receives** amount in the same unit such that
-/// `buyer_pays <= buyer_target`.
-///
-/// Steam fees charged on top of the seller amount:
-///   - Valve fee: 5% of seller amount, minimum 1 unit
-///   - Publisher fee: 10% of seller amount, minimum 1 unit
-///
-/// Because the fees are floored, the buyer_pays for a given seller amount equals:
-///   `seller + floor(seller * 0.05).max(1) + floor(seller * 0.10).max(1)`
-///
-/// Starts from an estimate of `floor(buyer_target / 1.15)` (exact when fees are 15% of seller) and
-/// walks downward until the resulting buyer price no longer exceeds the target - guarantees that
-/// existing buy-orders at `buyer_target` will match the listing.
-fn find_seller_price(buyer_target: u64) -> u64 {
-    if buyer_target == 0 {
-        return 1;
-    }
-    let mut seller = ((buyer_target as f64 / 1.15).ceil() as u64 + 2).max(1);
-    loop {
-        let valve_fee = (seller * 5 / 100).max(1);
-        let dev_fee = (seller * 10 / 100).max(1);
-        if seller + valve_fee + dev_fee <= buyer_target {
-            return seller;
+/// How Steam works out market fees for one wallet. The minimum fee isn't always 1 unit - it depends
+/// on the wallet's currency (an AUD wallet pays at least A$0.02 per fee) - so it has to come from
+/// Steam, or cheap items get listed above the price the user asked for.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct FeeRules {
+    steam_percent: f64,
+    publisher_percent: f64,
+    /// Smallest amount allowed for each fee, and for what the seller receives.
+    minimum: u64,
+    /// Every amount is rounded to a multiple of this.
+    increment: u64,
+}
+
+impl Default for FeeRules {
+    /// The same fallbacks Steam's own market script uses for a missing field.
+    fn default() -> Self {
+        Self {
+            steam_percent: 0.05,
+            publisher_percent: 0.10,
+            minimum: 1,
+            increment: 1,
         }
-        if seller <= 1 {
-            // Minimum possible listing - buyer will pay 1+1+1 = 3 units minimum.
-            return 1;
-        }
-        seller -= 1;
     }
+}
+
+impl FeeRules {
+    fn from_wallet_info(wallet: &Value) -> Self {
+        // Steam mixes numbers and numeric strings in this object.
+        let number = |key: &str| {
+            let value = wallet.get(key)?;
+            value
+                .as_f64()
+                .or_else(|| value.as_str()?.trim().parse().ok())
+                .filter(|n: &f64| n.is_finite() && *n >= 0.0)
+        };
+        let units = |key: &str| number(key).map(|n| (n as u64).max(1));
+        let defaults = Self::default();
+        Self {
+            steam_percent: number("wallet_fee_percent").unwrap_or(defaults.steam_percent),
+            publisher_percent: number("wallet_publisher_fee_percent_default")
+                .unwrap_or(defaults.publisher_percent),
+            minimum: units("wallet_market_minimum")
+                .or_else(|| units("wallet_fee_minimum"))
+                .unwrap_or(defaults.minimum),
+            increment: units("wallet_currency_increment").unwrap_or(defaults.increment),
+        }
+    }
+
+    /// Steam's `ToValidMarketPrice`.
+    fn to_valid_amount(self, amount: u64) -> u64 {
+        if amount <= self.minimum {
+            self.minimum
+        } else if amount <= self.increment {
+            self.increment
+        } else {
+            (amount + self.increment / 2) / self.increment * self.increment
+        }
+    }
+
+    /// Steam's `CalculateFee`.
+    fn fee(self, seller: u64, percent: f64) -> u64 {
+        if percent > 0.0 {
+            self.to_valid_amount((seller as f64 * percent).floor() as u64)
+        } else {
+            0
+        }
+    }
+
+    /// Steam's `GetTotalWithFees` - what the buyer pays when the seller receives `seller`.
+    fn buyer_pays(self, seller: u64) -> u64 {
+        self.to_valid_amount(seller)
+            + self.fee(seller, self.publisher_percent)
+            + self.fee(seller, self.steam_percent)
+    }
+
+    /// The most the seller can receive without the buyer paying more than `buyer_target`, so a
+    /// buy order at that price still matches. Both are in the currency's smallest unit. Some
+    /// targets can't be hit exactly, and those land just under. A target below the lowest price
+    /// Steam allows returns the minimum, which is the only case that goes over it.
+    fn seller_price(self, buyer_target: u64) -> u64 {
+        let mut seller = self.to_valid_amount(buyer_target);
+        while seller > self.minimum && self.buyer_pays(seller) > buyer_target {
+            seller = self.to_valid_amount(seller.saturating_sub(self.increment));
+        }
+        seller
+    }
+}
+
+/// Finds the `g_rgWalletInfo = {...}` object Steam embeds in a signed-in user's inventory page.
+fn parse_wallet_info(html: &str) -> Option<Value> {
+    html.match_indices("g_rgWalletInfo")
+        .find_map(|(index, name)| {
+            let json = html[index + name.len()..]
+                .trim_start()
+                .strip_prefix('=')?
+                .trim_start();
+            // Reads just the first JSON value, ignoring the rest of the script after it.
+            serde_json::Deserializer::from_str(json)
+                .into_iter::<Value>()
+                .next()?
+                .ok()
+                .filter(Value::is_object)
+        })
+}
+
+/// Reads the account's [`FeeRules`] from its inventory page. A failure falls back to the defaults
+/// instead of blocking the sale: they're right for most currencies, and where they aren't the item
+/// is listed too high, never too low.
+async fn fetch_fee_rules(steam_id: &str, cookie_value: &str) -> FeeRules {
+    let page = async {
+        steam_session_client(cookie_value)?
+            .get(format!(
+                "https://steamcommunity.com/profiles/{steam_id}/inventory/"
+            ))
+            .timeout(Duration::from_secs(15))
+            .send()
+            .await?
+            .error_for_status()?
+            .text()
+            .await
+    }
+    .await;
+
+    let html = match page {
+        Ok(html) => html,
+        Err(e) => {
+            tracing::warn!(steam_id, error = %e, "market: wallet fee lookup failed - using default fees");
+            return FeeRules::default();
+        }
+    };
+    let Some(wallet) = parse_wallet_info(&html) else {
+        tracing::warn!(
+            steam_id,
+            "market: no wallet info on the inventory page - using default fees"
+        );
+        return FeeRules::default();
+    };
+    let rules = FeeRules::from_wallet_info(&wallet);
+    tracing::info!(
+        steam_id,
+        wallet_currency = %wallet["wallet_currency"],
+        ?rules,
+        "market: loaded wallet fees"
+    );
+    rules
 }
 
 fn currency_multiplier(currency_code: u32) -> f64 {
@@ -217,6 +331,14 @@ pub async fn list_items(
     let cookie_value = cookie_header(steam_id, cookies);
     let currency_code: u32 = currency.as_deref().unwrap_or("1").parse().unwrap_or(1);
     let multiplier = currency_multiplier(currency_code);
+    // Steam's web scripts count every currency in hundredths, but this module counts these in whole
+    // units, so the wallet's minimum and increment can't be applied to them as they are.
+    // TODO: confirm the units Steam expects using a real JPY/KRW/VND/CLP wallet.
+    let fee_rules = if is_zero_decimal_currency(currency_code) {
+        FeeRules::default()
+    } else {
+        fetch_fee_rules(steam_id, &cookie_value).await
+    };
 
     let mut results = Vec::with_capacity(items.len());
     for (index, (assetid, price)) in items.into_iter().enumerate() {
@@ -236,7 +358,7 @@ pub async fn list_items(
         };
 
         let buyer_target_units = (user_price * multiplier).round() as u64;
-        let adjusted_price = find_seller_price(buyer_target_units);
+        let seller_price = fee_rules.seller_price(buyer_target_units);
 
         if index > 0 {
             // 10s (not the price-lookup endpoint's own retry backoff) matches this account's
@@ -253,7 +375,7 @@ pub async fn list_items(
             ("contextid", "6".to_string()),
             ("assetid", assetid.clone()),
             ("amount", "1".to_string()),
-            ("price", adjusted_price.to_string()),
+            ("price", seller_price.to_string()),
         ];
 
         let response = match client
@@ -343,6 +465,14 @@ pub async fn list_items(
         });
         if let Some(msg) = &message {
             tracing::warn!(assetid = %assetid, message = %msg, "market: listing rejected by Steam");
+        } else {
+            tracing::info!(
+                assetid = %assetid,
+                requested = buyer_target_units,
+                buyer_pays = fee_rules.buyer_pays(seller_price),
+                seller_receives = seller_price,
+                "market: listed item"
+            );
         }
         // Same message-text rate-limit detection `main`'s frontend loop used (Steam has no
         // dedicated error code for this case, just a human-readable message) - stop the batch here
@@ -577,4 +707,80 @@ pub async fn remove_market_listings(
         results,
         successful_removals,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn rules(minimum: u64, increment: u64) -> FeeRules {
+        FeeRules {
+            minimum,
+            increment,
+            ..FeeRules::default()
+        }
+    }
+
+    #[test]
+    fn one_unit_minimum_matches_known_prices() {
+        let usd = rules(1, 1);
+        for (target, seller) in [(3, 1), (5, 3), (7, 5), (22, 19), (50, 44), (72, 63)] {
+            assert_eq!(usd.seller_price(target), seller, "target {target}");
+        }
+        assert_eq!(usd.buyer_pays(19), 21);
+    }
+
+    /// An AUD wallet has a 2 unit minimum: listing at 0.07 used to reach buyers as 0.09.
+    #[test]
+    fn two_unit_minimum_applies_to_both_fees() {
+        let aud = rules(2, 1);
+        assert_eq!(aud.buyer_pays(5), 9);
+        assert_eq!(aud.seller_price(7), 3);
+        assert_eq!(aud.buyer_pays(3), 7);
+    }
+
+    #[test]
+    fn never_exceeds_the_target_and_never_undersells() {
+        for rules in [
+            rules(1, 1),
+            rules(2, 1),
+            rules(5, 5),
+            rules(3, 10),
+            rules(100, 100),
+        ] {
+            let lowest = rules.buyer_pays(rules.minimum);
+            for target in 0..3000 {
+                let seller = rules.seller_price(target);
+                if target < lowest {
+                    assert_eq!(seller, rules.minimum);
+                    continue;
+                }
+                assert!(rules.buyer_pays(seller) <= target, "{rules:?} {target}");
+                let next = rules.to_valid_amount(seller + rules.increment);
+                assert!(rules.buyer_pays(next) > target, "{rules:?} {target}");
+            }
+        }
+    }
+
+    #[test]
+    fn reads_fees_from_the_inventory_page() {
+        let html = r#"<script>
+            if ( typeof g_rgWalletInfo != 'undefined' ) {}
+            var g_rgWalletInfo = {"wallet_currency":21,"wallet_fee_minimum":"2","wallet_fee_percent":"0.05","wallet_publisher_fee_percent_default":"0.10","wallet_market_minimum":"2","wallet_currency_increment":"1"};
+            var other = {};
+        </script>"#;
+        let wallet = parse_wallet_info(html).expect("wallet info");
+        assert_eq!(FeeRules::from_wallet_info(&wallet), rules(2, 1));
+    }
+
+    #[test]
+    fn missing_wallet_fields_fall_back() {
+        assert_eq!(FeeRules::from_wallet_info(&json!({})), rules(1, 1));
+        assert_eq!(
+            FeeRules::from_wallet_info(&json!({ "wallet_fee_minimum": "2" })),
+            rules(2, 1)
+        );
+        assert!(parse_wallet_info("<html>g_rgWalletInfo = false;</html>").is_none());
+    }
 }

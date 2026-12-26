@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { TbChevronDown, TbChevronUp } from 'react-icons/tb'
+import { LiveNumberField } from './LiveNumberField'
 import { NumberField } from '@heroui/react'
 
 interface InputFieldProps {
@@ -83,7 +84,7 @@ export const InputField = ({
   }
 
   return (
-    <NumberField
+    <LiveNumberField
       aria-label={ariaLabel}
       className={className ?? 'w-24'}
       formatOptions={formatOptions}
@@ -106,6 +107,6 @@ export const InputField = ({
           </NumberField.DecrementButton>
         </div>
       </NumberField.Group>
-    </NumberField>
+    </LiveNumberField>
   )
 }

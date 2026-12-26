@@ -9,5 +9,18 @@ Steam charges a [15% transaction fee](https://help.steampowered.com/en/faqs/view
 - **Steam Transaction Fee (5%)**: This goes to Valve for facilitating the transaction.
 - **Game Publisher Fee (10%)**: This goes to the publisher of the game the item is from (not just Valve games; all publishers receive this fee for their own items).
 
-SGI automatically accounts for the 15% Steam transaction fee when you set a sale price. The price you enter is what the **buyer pays**. SGI works out the correct listing price so that the buyer pays exactly that amount.
+SGI automatically accounts for the 15% Steam transaction fee when you set a sale price. The price you enter is what the **buyer pays**. SGI works out the correct listing price so that the buyer pays that amount.
 > If you set a price of `$0.50`, the buyer pays `$0.50` and you receive `$0.44` after fees.
+
+Because Steam rounds its fees, a few prices can't be matched exactly. SGI lists those just below the price you set, so `$0.22` is listed at `$0.21`.
+
+## Minimum fees
+
+Each of the two fees has a minimum, which depends on your Steam Wallet's currency. It's `$0.01` in US dollars and `A$0.02` in Australian dollars, for example. On cheap items the minimums take more than 15% of the price:
+
+| Buyer pays | Minimum per fee | You receive |
+| --- | --- | --- |
+| `$0.07` | `$0.01` | `$0.05` |
+| `A$0.07` | `A$0.02` | `A$0.03` |
+
+They also set the lowest price an item can be listed at, which is three times the minimum fee (`$0.03` or `A$0.06`). If you enter less than that, the item is listed at the lowest price.

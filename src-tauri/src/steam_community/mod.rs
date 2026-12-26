@@ -10,8 +10,10 @@ pub mod commands;
 pub mod credentials;
 pub mod session;
 
+use std::sync::Arc;
+
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, ACCEPT_LANGUAGE, USER_AGENT};
-use reqwest::Client;
+use reqwest::{Client, ClientBuilder};
 use serde::{Deserialize, Serialize};
 
 const STEAM_USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -35,6 +37,32 @@ pub struct SteamCookies {
 /// (a plain `reqwest` client authenticates via the literal cookie *values* instead - see
 /// `session`'s doc comment).
 pub fn steam_client() -> reqwest::Result<Client> {
+    steam_client_builder().build()
+}
+
+/// A client for signed-in pages that redirect, holding `cookie_header`'s cookies in a jar instead
+/// of needing a `Cookie` header on each request.
+///
+/// Steam sends some pages (the inventory page, for one) through `/market/eligibilitycheck/`, which
+/// sets a `webTradeEligibility` cookie and redirects back. A fixed `Cookie` header never returns
+/// that cookie, so the two pages redirect to each other until the redirect limit.
+pub fn steam_session_client(cookie_header: &str) -> reqwest::Result<Client> {
+    steam_session_client_builder(cookie_header)
+        .https_only(true)
+        .build()
+}
+
+fn steam_session_client_builder(cookie_header: &str) -> ClientBuilder {
+    let jar = Arc::new(reqwest::cookie::Jar::default());
+    let community_url =
+        reqwest::Url::parse("https://steamcommunity.com/").expect("static URL is always valid");
+    for cookie in cookie_header.split(';') {
+        jar.add_cookie_str(&format!("{}; Secure", cookie.trim()), &community_url);
+    }
+    steam_client_builder().cookie_provider(jar)
+}
+
+fn steam_client_builder() -> ClientBuilder {
     let mut headers = HeaderMap::new();
     headers.insert(USER_AGENT, HeaderValue::from_static(STEAM_USER_AGENT));
     headers.insert(
@@ -43,7 +71,7 @@ pub fn steam_client() -> reqwest::Result<Client> {
     );
     headers.insert(ACCEPT_LANGUAGE, HeaderValue::from_static("en-US,en;q=0.9"));
 
-    Client::builder().default_headers(headers).build()
+    Client::builder().default_headers(headers)
 }
 
 /// Builds the `Cookie` header value Steam Community expects.
@@ -69,6 +97,8 @@ pub fn cookie_header(steam_id: &str, cookies: &SteamCookies) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::io::{Read, Write};
+
     use super::*;
 
     fn cookies(sma: Option<&str>) -> SteamCookies {
@@ -92,5 +122,63 @@ mod tests {
     fn never_sends_a_steamparental_cookie() {
         assert!(!cookie_header("765", &cookies(Some("sma"))).contains("steamparental"));
         assert!(!cookie_header("765", &cookies(None)).contains("steamparental"));
+    }
+
+    /// Stands in for Steam's inventory page, which redirects through the eligibility check until
+    /// the cookie that check sets is sent back.
+    #[tokio::test]
+    async fn session_client_gets_past_the_eligibility_check() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            for step in 0..3 {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+                    .unwrap();
+                let mut request = Vec::new();
+                let mut byte = [0];
+                while !request.ends_with(b"\r\n\r\n") {
+                    stream.read_exact(&mut byte).unwrap();
+                    request.push(byte[0]);
+                }
+                let request = String::from_utf8(request).unwrap();
+                // Secure cookies must stay off this plain HTTP fixture.
+                assert!(!request.contains("test-login"));
+                let head = match step {
+                    0 => "302 Found\r\nLocation: /market/eligibilitycheck/",
+                    1 => {
+                        assert!(request.starts_with("GET /market/eligibilitycheck/ "));
+                        "302 Found\r\nLocation: /inventory/\r\nSet-Cookie: webTradeEligibility=ok; Path=/"
+                    }
+                    _ => {
+                        assert!(request.starts_with("GET /inventory/ "));
+                        assert!(request.contains("webTradeEligibility=ok"));
+                        "200 OK"
+                    }
+                };
+                write!(
+                    stream,
+                    "HTTP/1.1 {head}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+                .unwrap();
+            }
+        });
+
+        let client = steam_session_client_builder("sessionid=sid; steamLoginSecure=test-login")
+            .no_proxy()
+            .resolve("steamcommunity.com", address)
+            .build()
+            .unwrap();
+        let response = client
+            .get(format!(
+                "http://steamcommunity.com:{}/inventory/",
+                address.port()
+            ))
+            .send()
+            .await
+            .unwrap();
+        assert!(response.status().is_success());
+        server.join().unwrap();
     }
 }
